@@ -11,7 +11,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { 
   Settings, Library, Radio, FolderSearch, RefreshCw, DownloadCloud, 
   Search, Palette, Volume2, Info, ShieldAlert, Laptop, HelpCircle, 
-  Trash2, Plus, Sparkles, LogOut, Zap, Puzzle, User, Keyboard,
+  Trash2, Plus, Sparkles, LogOut, Zap,
   Disc, Layers, Activity, Minus, LayoutGrid, Copy, BarChart3, TrendingUp,
   Headphones, Heart, ArrowUp, ArrowDown, RotateCcw, Terminal, FolderOpen,
   Tv2, Sliders, FileText, Type, Sun, Moon, Check, HardDrive, Globe
@@ -36,7 +36,8 @@ interface PresetTheme {
 }
 
 const PRESET_THEMES: PresetTheme[] = [
-  { name: 'Purple', color: '#8b5cf6', rgb: '139, 92, 246', description: 'Violet (default)' },
+  { name: 'Studio Cyan', color: '#22d3ee', rgb: '34, 211, 238', description: 'Cyan-Teal (default)' },
+  { name: 'Purple', color: '#8b5cf6', rgb: '139, 92, 246', description: 'Violet' },
   { name: 'Forest', color: '#10b981', rgb: '16, 185, 129', description: 'Green' },
   { name: 'Ocean', color: '#0ea5e9', rgb: '14, 165, 233', description: 'Blue' },
   { name: 'Mocha', color: '#d97706', rgb: '217, 119, 6', description: 'Amber' },
@@ -48,8 +49,10 @@ const PRESET_THEMES: PresetTheme[] = [
 ];
 
 const GOOGLE_FONTS = [
-  'Outfit',
+  'Plus Jakarta Sans',
   'Inter',
+  'Bricolage Grotesque',
+  'Outfit',
   'Roboto',
   'Montserrat',
   'JetBrains Mono',
@@ -71,7 +74,7 @@ function SlidingSwitch({ checked, onChange }: SlidingSwitchProps) {
         width: 44,
         height: 24,
         borderRadius: 12,
-        background: checked ? 'var(--dynamic-accent, #8b5cf6)' : 'var(--glass-h)',
+        background: checked ? 'var(--dynamic-accent, var(--studio-cyan))' : 'var(--glass-h)',
         border: '1px solid var(--glass-border)',
         padding: 2,
         cursor: 'pointer',
@@ -521,6 +524,8 @@ export function SettingsView() {
     colorScheme, setColorScheme, shortcuts, setShortcut,
     albumArtFit, setAlbumArtFit,
     globalHotkeys, setGlobalHotkey,
+    uiVersion, setUiVersion,
+    legacyUiMode, setLegacyUiMode,
     playerBarDesign, setPlayerBarDesign,
     aideoPageDesign, setAideoPageDesign,
     libraryDesign, setLibraryDesign,
@@ -621,6 +626,10 @@ export function SettingsView() {
     setAlbumArtFit: s.setAlbumArtFit,
     globalHotkeys: s.globalHotkeys,
     setGlobalHotkey: s.setGlobalHotkey,
+    uiVersion: s.uiVersion,
+    setUiVersion: s.setUiVersion,
+    legacyUiMode: s.legacyUiMode,
+    setLegacyUiMode: s.setLegacyUiMode,
     playerBarDesign: s.playerBarDesign,
     setPlayerBarDesign: s.setPlayerBarDesign,
     aideoPageDesign: s.aideoPageDesign,
@@ -832,10 +841,10 @@ export function SettingsView() {
     return (localStorage.getItem('aideo-theme-mode') as 'dynamic' | 'preset' | 'windows') || 'dynamic';
   });
   const [presetColor, setPresetColor] = useState(() => {
-    return localStorage.getItem('aideo-preset-color') || '#8b5cf6';
+    return localStorage.getItem('aideo-preset-color') || '#22d3ee';
   });
   const [presetRgb, setPresetRgb] = useState(() => {
-    return localStorage.getItem('aideo-preset-rgb') || '139, 92, 246';
+    return localStorage.getItem('aideo-preset-rgb') || '34, 211, 238';
   });
   const [selectedFont, setSelectedFont] = useState(() => {
     return localStorage.getItem('aideo-font') || 'Outfit';
@@ -843,7 +852,7 @@ export function SettingsView() {
   const [fontScale, setFontScale] = useState<number>(() => {
     return Number(localStorage.getItem('aideo-font-scale')) || 100;
   });
-  const [customColor, setCustomColor] = useState('#8b5cf6');
+  const [customColor, setCustomColor] = useState('#22d3ee');
   const [autoplayLocal, setAutoplayLocal] = useState(() => {
     return localStorage.getItem('aideo_autoplay_local_for_cloud') === 'true';
   });
@@ -865,6 +874,7 @@ export function SettingsView() {
   // Tab-specific reset handlers
   const resetAppearance = () => {
     setThemeMode('dynamic');
+    setLegacyUiMode(false);
     setSelectedFont('Outfit');
     setFontScale(100);
     setPlayerBarDesign('classic');
@@ -1033,6 +1043,94 @@ export function SettingsView() {
 
   // Filter-indexing engine for settings search
   const settingsItems = [
+    {
+      id: 'ui-version-card',
+      title: 'Aideo UI Version',
+      description: 'Choose between Modern artwork-driven Liquid Glass Edition (default) and Classic multi-layout Legacy Mode.',
+      keywords: 'ui version liquid glass legacy mode classic layout appearance design switch modern v2 v1 interface mode',
+      tab: 'appearance',
+      element: (
+        <div className="v2-ui-version-card-group" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14, width: '100%' }}>
+          {/* Aideo UI v2.0 — Liquid Glass (Default) */}
+          <div
+            className={`v2-version-option ${uiVersion !== 'v1-legacy' && !legacyUiMode ? 'active v2-liquid-glass' : 'v2-surface-card'}`}
+            onClick={() => setUiVersion('v2')}
+            role="button"
+            tabIndex={0}
+            aria-pressed={uiVersion !== 'v1-legacy' && !legacyUiMode}
+            style={{
+              padding: '18px 20px',
+              borderRadius: 18,
+              cursor: 'pointer',
+              border: uiVersion !== 'v1-legacy' && !legacyUiMode ? '1.5px solid var(--accent, #22d3ee)' : '1px solid rgba(255, 255, 255, 0.08)',
+              background: uiVersion !== 'v1-legacy' && !legacyUiMode ? 'rgba(var(--accent-rgb, 34, 211, 238), 0.12)' : 'rgba(255, 255, 255, 0.03)',
+              transition: 'all 0.25s cubic-bezier(0.2, 0, 0, 1)',
+              position: 'relative',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Sparkles size={18} color="var(--accent, #22d3ee)" />
+                <span style={{ fontWeight: 700, fontSize: 14, color: '#fff' }}>Aideo UI v2.0 — Liquid Glass (Default)</span>
+              </div>
+              <span style={{
+                fontSize: 10,
+                fontWeight: 800,
+                letterSpacing: 0.5,
+                padding: '3px 8px',
+                borderRadius: 9999,
+                background: uiVersion !== 'v1-legacy' && !legacyUiMode ? 'var(--accent, #22d3ee)' : 'rgba(255,255,255,0.08)',
+                color: uiVersion !== 'v1-legacy' && !legacyUiMode ? '#000' : 'var(--text-dim)',
+              }}>
+                DEFAULT
+              </span>
+            </div>
+            <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-dim)' }}>
+              Modern artwork-driven glassmorphism, floating capsule player dock, and Apple Music-style spatial lyrics.
+            </p>
+          </div>
+
+          {/* Aideo UI v1.0 — Legacy Mode */}
+          <div
+            className={`v2-version-option ${uiVersion === 'v1-legacy' || legacyUiMode ? 'active v2-liquid-glass' : 'v2-surface-card'}`}
+            onClick={() => setUiVersion('v1-legacy')}
+            role="button"
+            tabIndex={0}
+            aria-pressed={uiVersion === 'v1-legacy' || legacyUiMode}
+            style={{
+              padding: '18px 20px',
+              borderRadius: 18,
+              cursor: 'pointer',
+              border: uiVersion === 'v1-legacy' || legacyUiMode ? '1.5px solid var(--accent, #22d3ee)' : '1px solid rgba(255, 255, 255, 0.08)',
+              background: uiVersion === 'v1-legacy' || legacyUiMode ? 'rgba(var(--accent-rgb, 34, 211, 238), 0.12)' : 'rgba(255, 255, 255, 0.03)',
+              transition: 'all 0.25s cubic-bezier(0.2, 0, 0, 1)',
+              position: 'relative',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Layers size={18} color={uiVersion === 'v1-legacy' || legacyUiMode ? 'var(--accent, #22d3ee)' : 'var(--text-dim)'} />
+                <span style={{ fontWeight: 700, fontSize: 14, color: '#fff' }}>Aideo UI v1.0 — Legacy Mode</span>
+              </div>
+              <span style={{
+                fontSize: 10,
+                fontWeight: 800,
+                letterSpacing: 0.5,
+                padding: '3px 8px',
+                borderRadius: 9999,
+                background: uiVersion === 'v1-legacy' || legacyUiMode ? 'var(--accent, #22d3ee)' : 'rgba(255,255,255,0.08)',
+                color: uiVersion === 'v1-legacy' || legacyUiMode ? '#000' : 'var(--text-dim)',
+              }}>
+                CLASSIC
+              </span>
+            </div>
+            <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-dim)' }}>
+              Classic multi-layout interface with Command Deck, Studio Deck, Vinyl Turntable, and classic 96px player bar.
+            </p>
+          </div>
+        </div>
+      )
+    },
     {
       id: 'theme',
       title: 'Appearance Theme & Accent',
@@ -1419,7 +1517,7 @@ export function SettingsView() {
                             <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', fontWeight: 600, textTransform: 'uppercase' }}>Hybrid</span>
                           )}
                           {item.requiresAuth && (
-                            <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: 'rgba(139, 92, 246, 0.15)', color: '#8b5cf6', fontWeight: 600, textTransform: 'uppercase' }}>Service</span>
+                            <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 4, background: 'rgba(34, 211, 238, 0.15)', color: '#22d3ee', fontWeight: 600, textTransform: 'uppercase' }}>Service</span>
                           )}
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -1623,38 +1721,20 @@ export function SettingsView() {
       element: (
         <div className="settings-ctrl-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>Fitting Mode</span>
-          <div style={{ display: 'flex', gap: 6, background: 'var(--glass-h)', padding: 4, borderRadius: 10 }}>
+          <div className="theme-mode-segmented">
             <button
+              type="button"
               onClick={() => setAlbumArtFit('contain')}
-              style={{
-                padding: '6px 14px',
-                borderRadius: 8,
-                border: 'none',
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: 'pointer',
-                background: albumArtFit === 'contain' ? 'var(--accent, #8b5cf6)' : 'transparent',
-                color: albumArtFit === 'contain' ? 'white' : 'var(--text-dim)',
-                transition: 'all 0.2s ease'
-              }}
+              className={`theme-mode-option ${albumArtFit === 'contain' ? 'active' : ''}`}
             >
-              Aspect Fit (Blur)
+              <span>Aspect Fit (Blur)</span>
             </button>
             <button
+              type="button"
               onClick={() => setAlbumArtFit('cover')}
-              style={{
-                padding: '6px 14px',
-                borderRadius: 8,
-                border: 'none',
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: 'pointer',
-                background: albumArtFit === 'cover' ? 'var(--accent, #8b5cf6)' : 'transparent',
-                color: albumArtFit === 'cover' ? 'white' : 'var(--text-dim)',
-                transition: 'all 0.2s ease'
-              }}
+              className={`theme-mode-option ${albumArtFit === 'cover' ? 'active' : ''}`}
             >
-              Aspect Fill (Crop)
+              <span>Aspect Fill (Crop)</span>
             </button>
           </div>
         </div>
@@ -1704,8 +1784,8 @@ export function SettingsView() {
                 id: 'stage' as TheaterModeDesign,
                 name: 'Stage View',
                 badge: 'MODERN',
-                badgeColor: '#8b5cf6',
-                icon: <Tv2 size={18} color="#a78bfa" />,
+                badgeColor: '#22d3ee',
+                icon: <Tv2 size={18} color="#22d3ee" />,
                 desc: 'Album artwork beside synchronized lyrics.',
               },
               {
@@ -1760,7 +1840,7 @@ export function SettingsView() {
                     justifyContent: 'space-between',
                     padding: 16,
                     borderRadius: 12,
-                    border: isSelected ? '1px solid var(--accent, #8b5cf6)' : '1px solid var(--glass-border)',
+                    border: isSelected ? '1px solid var(--accent, var(--studio-cyan))' : '1px solid var(--glass-border)',
                     background: isSelected ? 'rgba(var(--accent-rgb, 139, 92, 246), 0.08)' : 'var(--glass)',
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
@@ -1798,7 +1878,7 @@ export function SettingsView() {
                         marginTop: 10,
                         fontSize: 10,
                         fontWeight: 700,
-                        color: 'var(--accent, #8b5cf6)',
+                        color: 'var(--accent, var(--studio-cyan))',
                         letterSpacing: '0.5px',
                         textTransform: 'uppercase',
                       }}
@@ -1827,17 +1907,17 @@ export function SettingsView() {
                 id: 'capsule' as TheaterHudStyle,
                 name: 'Floating',
                 badge: 'DEFAULT',
-                badgeColor: '#8b5cf6',
-                icon: <Radio size={18} color="#a78bfa" />,
+                badgeColor: '#22d3ee',
+                icon: <Radio size={18} color="#22d3ee" />,
                 desc: 'Rounded playback bar with a seek control and quick settings.',
                 visual: (
                   <div className="thud-prev-box prev-capsule">
                     <div className="thud-prev-pill">
-                      <div className="thud-prev-dot" style={{ background: '#8b5cf6' }} />
+                      <div className="thud-prev-dot" style={{ background: '#22d3ee' }} />
                       <div className="thud-prev-meta-line" style={{ width: '40px' }} />
                       <div className="thud-prev-controls">
                         <div className="thud-prev-btn" />
-                        <div className="thud-prev-btn-play" style={{ background: '#8b5cf6' }} />
+                        <div className="thud-prev-btn-play" style={{ background: '#22d3ee' }} />
                         <div className="thud-prev-btn" />
                       </div>
                       <div className="thud-prev-meta-line" style={{ width: '28px' }} />
@@ -1934,7 +2014,7 @@ export function SettingsView() {
                     justifyContent: 'space-between',
                     padding: 16,
                     borderRadius: 14,
-                    border: isSelected ? '1.5px solid var(--accent, #8b5cf6)' : '1px solid var(--glass-border)',
+                    border: isSelected ? '1.5px solid var(--accent, var(--studio-cyan))' : '1px solid var(--glass-border)',
                     background: isSelected ? 'rgba(var(--accent-rgb, 139, 92, 246), 0.08)' : 'var(--glass)',
                     cursor: 'pointer',
                     transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -1977,7 +2057,7 @@ export function SettingsView() {
                         width: 18,
                         height: 18,
                         borderRadius: '50%',
-                        border: isSelected ? '5px solid var(--accent, #8b5cf6)' : '2px solid var(--glass-border)',
+                        border: isSelected ? '5px solid var(--accent, var(--studio-cyan))' : '2px solid var(--glass-border)',
                         background: isSelected ? '#fff' : 'transparent',
                         transition: 'all 0.2s ease',
                         flexShrink: 0
@@ -1994,7 +2074,7 @@ export function SettingsView() {
                         marginTop: 4,
                         fontSize: 10,
                         fontWeight: 700,
-                        color: 'var(--accent, #8b5cf6)',
+                        color: 'var(--accent, var(--studio-cyan))',
                         letterSpacing: '0.5px',
                         textTransform: 'uppercase',
                       }}
@@ -2041,7 +2121,7 @@ export function SettingsView() {
                       id: 'artwork' as CanvasMode,
                       name: 'Artwork Sleeve',
                       desc: 'Smoothly cross-fades video over the album cover frame, keeping layout and lyrics intact.',
-                      icon: <Tv2 size={16} color="#8b5cf6" />
+                      icon: <Tv2 size={16} color="#22d3ee" />
                     },
                     {
                       id: 'backdrop' as CanvasMode,
@@ -2072,7 +2152,7 @@ export function SettingsView() {
                           gap: 6,
                           padding: 12,
                           borderRadius: 10,
-                          border: isSelected ? '1.5px solid var(--accent, #8b5cf6)' : '1px solid var(--glass-border)',
+                          border: isSelected ? '1.5px solid var(--accent, var(--studio-cyan))' : '1px solid var(--glass-border)',
                           background: isSelected ? 'rgba(var(--accent-rgb, 139, 92, 246), 0.1)' : 'var(--glass)',
                           cursor: 'pointer',
                           transition: 'all 0.2s ease',
@@ -2291,7 +2371,7 @@ export function SettingsView() {
                     padding: 16,
                     borderRadius: 14,
                     background: isSelected ? 'rgba(var(--accent-rgb), 0.08)' : 'var(--glass)',
-                    border: isSelected ? '1.5px solid var(--accent, #8b5cf6)' : '1px solid var(--glass-border)',
+                    border: isSelected ? '1.5px solid var(--accent, var(--studio-cyan))' : '1px solid var(--glass-border)',
                     cursor: 'pointer',
                     display: 'flex',
                     flexDirection: 'column',
@@ -2336,7 +2416,7 @@ export function SettingsView() {
                         width: 18,
                         height: 18,
                         borderRadius: '50%',
-                        border: isSelected ? '5px solid var(--accent, #8b5cf6)' : '2px solid var(--glass-border)',
+                        border: isSelected ? '5px solid var(--accent, var(--studio-cyan))' : '2px solid var(--glass-border)',
                         background: isSelected ? '#fff' : 'transparent',
                         transition: 'all 0.2s ease',
                         flexShrink: 0
@@ -2394,8 +2474,8 @@ export function SettingsView() {
                 id: 'crate' as LibraryDesign,
                 name: 'Split view',
                 badge: 'ARTIST SIDEBAR',
-                badgeColor: '#8b5cf6',
-                icon: <Layers size={18} color="#a78bfa" />,
+                badgeColor: '#22d3ee',
+                icon: <Layers size={18} color="#22d3ee" />,
                 desc: 'Artist sidebar beside a compact track list.',
               },
               {
@@ -2430,7 +2510,7 @@ export function SettingsView() {
                     padding: 16,
                     borderRadius: 14,
                     background: isSelected ? 'rgba(var(--accent-rgb), 0.08)' : 'var(--glass)',
-                    border: isSelected ? '1.5px solid var(--accent, #8b5cf6)' : '1px solid var(--glass-border)',
+                    border: isSelected ? '1.5px solid var(--accent, var(--studio-cyan))' : '1px solid var(--glass-border)',
                     cursor: 'pointer',
                     display: 'flex',
                     flexDirection: 'column',
@@ -2475,7 +2555,7 @@ export function SettingsView() {
                         width: 18,
                         height: 18,
                         borderRadius: '50%',
-                        border: isSelected ? '5px solid var(--accent, #8b5cf6)' : '2px solid var(--glass-border)',
+                        border: isSelected ? '5px solid var(--accent, var(--studio-cyan))' : '2px solid var(--glass-border)',
                         background: isSelected ? '#ffffff' : 'transparent',
                         transition: 'all 0.2s ease',
                         flexShrink: 0
@@ -2556,7 +2636,7 @@ export function SettingsView() {
                   <div className="pbar-preview-box preview-waveform">
                     <div className="pbar-prev-full-wave">
                       {[40, 70, 90, 60, 30, 80, 100, 75, 45, 65, 85, 50, 70, 90, 40].map((h, i) => (
-                        <div key={i} style={{ height: `${h}%`, flex: 1, background: i < 7 ? 'var(--accent, #8b5cf6)' : 'var(--glass-h)', borderRadius: 1 }} />
+                        <div key={i} style={{ height: `${h}%`, flex: 1, background: i < 7 ? 'var(--accent, var(--studio-cyan))' : 'var(--glass-h)', borderRadius: 1 }} />
                       ))}
                     </div>
                     <div className="pbar-prev-subdeck">
@@ -2623,7 +2703,7 @@ export function SettingsView() {
                     padding: 16,
                     borderRadius: 14,
                     background: isSelected ? 'rgba(var(--accent-rgb), 0.08)' : 'var(--glass)',
-                    border: isSelected ? '1.5px solid var(--accent, #8b5cf6)' : '1px solid var(--glass-border)',
+                    border: isSelected ? '1.5px solid var(--accent, var(--studio-cyan))' : '1px solid var(--glass-border)',
                     cursor: 'pointer',
                     display: 'flex',
                     flexDirection: 'column',
@@ -2668,7 +2748,7 @@ export function SettingsView() {
                         width: 18,
                         height: 18,
                         borderRadius: '50%',
-                        border: isSelected ? '5px solid var(--accent, #8b5cf6)' : '2px solid var(--glass-border)',
+                        border: isSelected ? '5px solid var(--accent, var(--studio-cyan))' : '2px solid var(--glass-border)',
                         background: isSelected ? '#ffffff' : 'transparent',
                         transition: 'all 0.2s ease',
                         flexShrink: 0
@@ -5048,13 +5128,36 @@ export function SettingsView() {
     }
   ];
 
+  const classicLayoutItemIds = new Set([
+    'aideo-page-design',
+    'theater-mode-design',
+    'theater-hud-style',
+    'playerbar-design',
+    'library-design',
+  ]);
+
   // Simple query matcher
+  const SETTINGS_CATEGORIES = [
+    { id: 'appearance', label: 'Appearance', ariaLabel: 'Appearance', icon: Palette, tabs: ['appearance'] },
+    { id: 'audio', label: 'Audio & Hardware', ariaLabel: 'Audio & Hardware', icon: Volume2, tabs: ['audio'] },
+    { id: 'library', label: 'Library & Sources', ariaLabel: 'Library', icon: Library, tabs: ['library', 'plugins'] },
+    { id: 'scrobbling', label: 'Accounts & Scrobbling', ariaLabel: 'Accounts & Scrobbling', icon: Radio, tabs: ['scrobbling', 'account'] },
+    { id: 'system', label: 'Remote & System', ariaLabel: 'Remote & System', icon: Laptop, tabs: ['system', 'updates', 'shortcuts'] },
+  ] as const;
+
+  const isLegacy = legacyUiMode || uiVersion === 'v1-legacy';
+
+  // Filter-indexing engine for settings search
   const getFilteredItems = () => {
+    let items = settingsItems;
+    if (!isLegacy) {
+      items = items.filter(item => !classicLayoutItemIds.has(item.id));
+    }
     if (!searchQuery.trim()) {
-      return settingsItems.filter(item => item.tab === activeTab);
+      return items;
     }
     const q = searchQuery.toLowerCase().trim();
-    return settingsItems.filter(item => 
+    return items.filter(item => 
       item.title.toLowerCase().includes(q) || 
       item.description.toLowerCase().includes(q) || 
       item.keywords.includes(q)
@@ -5091,151 +5194,86 @@ export function SettingsView() {
         )}
       </div>
 
-      {/* Horizontal Routing Tabs (Hidden during search) */}
+      {/* Sticky Glass Category Pill Bar (Hidden during search) */}
       {!searchQuery.trim() && (
-        <div className="settings-tabs-list">
-          <button 
-            className={`settings-tab-btn ${activeTab === 'appearance' ? 'active' : ''}`}
-            onClick={() => setActiveTab('appearance')}
-          >
-            <Palette size={14} />
-            <span>Appearance</span>
-            {activeTab === 'appearance' && <motion.div layoutId="active-tab-line" className="settings-active-tab-line" />}
-          </button>
-          
-          <button 
-            className={`settings-tab-btn ${activeTab === 'library' ? 'active' : ''}`}
-            onClick={() => setActiveTab('library')}
-          >
-            <Library size={14} />
-            <span>Library</span>
-            {activeTab === 'library' && <motion.div layoutId="active-tab-line" className="settings-active-tab-line" />}
-          </button>
-
-          <button 
-            className={`settings-tab-btn ${activeTab === 'plugins' ? 'active' : ''}`}
-            onClick={() => setActiveTab('plugins')}
-          >
-            <Puzzle size={14} />
-            <span>Plugins</span>
-            {activeTab === 'plugins' && <motion.div layoutId="active-tab-line" className="settings-active-tab-line" />}
-          </button>
-
-          <button 
-            className={`settings-tab-btn ${activeTab === 'scrobbling' ? 'active' : ''}`}
-            onClick={() => setActiveTab('scrobbling')}
-          >
-            <Radio size={14} />
-            <span>Scrobbling</span>
-            {activeTab === 'scrobbling' && <motion.div layoutId="active-tab-line" className="settings-active-tab-line" />}
-          </button>
-
-          <button 
-            className={`settings-tab-btn ${activeTab === 'audio' ? 'active' : ''}`}
-            onClick={() => setActiveTab('audio')}
-          >
-            <Volume2 size={14} />
-            <span>Audio Engine</span>
-            {activeTab === 'audio' && <motion.div layoutId="active-tab-line" className="settings-active-tab-line" />}
-          </button>
-
-          <button 
-            className={`settings-tab-btn ${activeTab === 'system' ? 'active' : ''}`}
-            onClick={() => setActiveTab('system')}
-          >
-            <Laptop size={14} />
-            <span>System</span>
-            {activeTab === 'system' && <motion.div layoutId="active-tab-line" className="settings-active-tab-line" />}
-          </button>
-
-          <button 
-            className={`settings-tab-btn ${activeTab === 'updates' ? 'active' : ''}`}
-            onClick={() => setActiveTab('updates')}
-          >
-            <DownloadCloud size={14} />
-            <span>Updates</span>
-            {activeTab === 'updates' && <motion.div layoutId="active-tab-line" className="settings-active-tab-line" />}
-          </button>
-
-          <button 
-            className={`settings-tab-btn ${activeTab === 'account' ? 'active' : ''}`}
-            onClick={() => setActiveTab('account')}
-          >
-            <User size={14} />
-            <span>Account & Sync</span>
-            {activeTab === 'account' && <motion.div layoutId="active-tab-line" className="settings-active-tab-line" />}
-          </button>
-
-          <button 
-            className={`settings-tab-btn ${activeTab === 'shortcuts' ? 'active' : ''}`}
-            onClick={() => setActiveTab('shortcuts')}
-          >
-            <Keyboard size={14} />
-            <span>Shortcuts</span>
-            {activeTab === 'shortcuts' && <motion.div layoutId="active-tab-line" className="settings-active-tab-line" />}
-          </button>
+        <div className="settings-category-pill-bar">
+          {SETTINGS_CATEGORIES.map(cat => {
+            const isActive = (cat.tabs as readonly string[]).includes(activeTab);
+            return (
+              <button 
+                key={cat.id}
+                role="button"
+                aria-label={cat.ariaLabel}
+                className={`settings-tab-btn ${isActive ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab(cat.id as any);
+                  const el = document.getElementById(`settings-cat-${cat.id}`);
+                  if (el && typeof el.scrollIntoView === 'function') {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '8px 16px',
+                  borderRadius: 9999,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  background: isActive ? 'rgba(var(--accent-rgb, 34, 211, 238), 0.15)' : 'rgba(255, 255, 255, 0.04)',
+                  color: isActive ? 'var(--accent, var(--studio-cyan))' : 'var(--text-dim)',
+                  border: isActive ? '1px solid rgba(var(--accent-rgb, 34, 211, 238), 0.3)' : '1px solid rgba(255, 255, 255, 0.06)',
+                  position: 'relative',
+                  transition: 'all 0.2s cubic-bezier(0.2, 0, 0, 1)',
+                }}
+              >
+                <cat.icon size={15} />
+                <span>{cat.label}</span>
+                {isActive && (
+                  <motion.div 
+                    layoutId="active-settings-pill" 
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: 9999,
+                      border: '1px solid var(--accent, var(--studio-cyan))',
+                      pointerEvents: 'none',
+                    }}
+                    transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {/* Main Settings List Area */}
+      {/* Main Settings List Area (Single-Page Grouped Container) */}
       <div className="settings-view-scrollable" data-scroll-container="true">
-        <div style={{ maxWidth: 1000, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 24, paddingBottom: 60 }}>
-          {searchQuery.trim() && (
-            <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-              <Info size={14} />
-              Found {filteredItems.length} matching settings rows
-            </div>
-          )}
+        <div className="settings-grouped-container" style={{ display: 'flex', flexDirection: 'column', gap: 28, paddingBottom: 60 }}>
+          {searchQuery.trim() ? (
+            /* Search Results View */
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent)', letterSpacing: 1, display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                <Info size={14} />
+                Found {filteredItems.length} matching settings rows
+              </div>
 
-          {!searchQuery.trim() && activeTab !== 'updates' && activeTab !== 'plugins' && activeTab !== 'account' && (
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              padding: '4px 2px 12px 2px',
-              borderBottom: '1px solid var(--glass-border)',
-              marginBottom: 4
-            }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', textTransform: 'capitalize' }}>
-                {activeTab} Settings
-              </span>
-              <button
-                onClick={() => {
-                  if (activeTab === 'appearance') resetAppearance();
-                  else if (activeTab === 'library') resetLibrary();
-                  else if (activeTab === 'scrobbling') resetScrobbling();
-                  else if (activeTab === 'audio') resetAudio();
-                  else if (activeTab === 'system') resetSystem();
-                  else if (activeTab === 'shortcuts') resetShortcuts();
-                }}
-                className="btn btn-secondary"
-                style={{ fontSize: 11, padding: '4px 12px', color: 'var(--text-dim)' }}
-              >
-                Reset {activeTab} to Defaults
-              </button>
-            </div>
-          )}
-
-          <AnimatePresence mode="wait">
-            <motion.div 
-              key={searchQuery ? 'search-results' : activeTab}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.2 }}
-              style={{ display: 'flex', flexDirection: 'column', gap: 20 }}
-            >
-              {filteredItems.map((item) => (
-                <div key={item.id} className="settings-card-wrapper">
-                  <div className="settings-row-meta">
-                    <h2 className="settings-row-title">{item.title}</h2>
-                    <p className="settings-row-desc">{item.description}</p>
+              <div className="v2-surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                {filteredItems.map((item) => (
+                  <div key={item.id} className="settings-card-wrapper">
+                    <div className="settings-row-meta">
+                      <h2 className="settings-row-title">{item.title}</h2>
+                      <p className="settings-row-desc">{item.description}</p>
+                    </div>
+                    <div className="settings-row-control-area">
+                      {item.element}
+                    </div>
                   </div>
-                  <div className="settings-row-control-area">
-                    {item.element}
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
 
               {filteredItems.length === 0 && (
                 <div style={{ textAlign: 'center', padding: '80px 20px', color: 'var(--text-dim)' }}>
@@ -5244,8 +5282,62 @@ export function SettingsView() {
                   <div>No settings matched your query "{searchQuery}". Try a different keyword.</div>
                 </div>
               )}
-            </motion.div>
-          </AnimatePresence>
+            </div>
+          ) : (
+            /* Single-Page Grouped Categories */
+            SETTINGS_CATEGORIES.map(cat => {
+              const catItems = filteredItems.filter(item => (cat.tabs as readonly string[]).includes(item.tab));
+              if (catItems.length === 0) return null;
+              return (
+                <section key={cat.id} id={`settings-cat-${cat.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '8px 4px 10px 4px',
+                    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <cat.icon size={18} style={{ color: 'var(--accent, var(--studio-cyan))' }} />
+                      <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)', margin: 0 }}>
+                        {cat.label}
+                      </h2>
+                    </div>
+                    <button
+                      onClick={() => {
+                        if (cat.id === 'appearance') resetAppearance();
+                        else if (cat.id === 'library') resetLibrary();
+                        else if (cat.id === 'scrobbling') resetScrobbling();
+                        else if (cat.id === 'audio') resetAudio();
+                        else if (cat.id === 'system') {
+                          resetSystem();
+                          resetShortcuts();
+                        }
+                      }}
+                      className="btn btn-secondary"
+                      style={{ fontSize: 11, padding: '4px 12px', color: 'var(--text-dim)' }}
+                    >
+                      Reset {cat.label} to Defaults
+                    </button>
+                  </div>
+
+                  <div className="v2-surface-card" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                    {catItems.map((item) => (
+                      <div key={item.id} className="settings-card-wrapper">
+                        <div className="settings-row-meta">
+                          <h2 className="settings-row-title">{item.title}</h2>
+                          <p className="settings-row-desc">{item.description}</p>
+                        </div>
+                        <div className="settings-row-control-area">
+                          {item.element}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              );
+            })
+          )}
         </div>
       </div>
 
@@ -5378,7 +5470,7 @@ function DependencyManagerPanel() {
                           }
                         }}
                         className="settings-btn" 
-                        style={{ fontSize: 11, padding: '6px 12px', background: 'rgba(var(--accent-rgb, 139, 92, 246), 0.15)', color: 'var(--accent, #8b5cf6)', border: '1px solid rgba(var(--accent-rgb, 139, 92, 246), 0.3)' }}
+                        style={{ fontSize: 11, padding: '6px 12px', background: 'rgba(var(--accent-rgb, 139, 92, 246), 0.15)', color: 'var(--accent, var(--studio-cyan))', border: '1px solid rgba(var(--accent-rgb, 139, 92, 246), 0.3)' }}
                       >
                         Check Updates
                       </button>

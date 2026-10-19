@@ -13,6 +13,7 @@ import { CommandDeckHome } from './aideo/CommandDeckHome';
 import { StageHome } from './aideo/StageHome';
 import { HorizonHome } from './aideo/HorizonHome';
 import { SpatialGlassHome } from './aideo/SpatialGlassHome';
+import { LiquidGlassHome } from './aideo/LiquidGlassHome';
 import { AideoHomeProps, SearchBarProps, HomeResumeInfo } from './aideo/HomeParts';
 import { classifyDiscoveryPlayback, pathsEqual, baseName, parseDuration } from '../utils';
 import { foldSearchText, simplifyPunctuation } from '../utils/searchParser';
@@ -438,6 +439,8 @@ export function AideoView() {
     setDiscoveryCardSize,
     discoveryViewMode,
     setDiscoveryViewMode,
+    legacyUiMode,
+    uiVersion,
     aideoPageDesign,
     setAideoPageDesign,
     tidalConnected,
@@ -486,6 +489,8 @@ export function AideoView() {
     setDiscoveryCardSize: s.setDiscoveryCardSize,
     discoveryViewMode: s.discoveryViewMode,
     setDiscoveryViewMode: s.setDiscoveryViewMode,
+    legacyUiMode: s.legacyUiMode,
+    uiVersion: s.uiVersion,
     aideoPageDesign: s.aideoPageDesign,
     setAideoPageDesign: s.setAideoPageDesign,
     tidalConnected: s.tidalConnected,
@@ -505,7 +510,7 @@ export function AideoView() {
   const [recommendationRevision, setRecommendationRevision] = useState(0);
   const recommendationRevisionRef = useRef(0);
   const discoveryData = useMemo(() => {
-    const unified = rawDiscoveryData?.recommendations.some(track => track.source_context)
+    const unified = rawDiscoveryData?.recommendations?.some(track => track.source_context)
       ? rawDiscoveryData : unifyDiscoveryHub(rawDiscoveryData, tracks) || rawDiscoveryData;
     return unified ? filterRecommendationHub(unified, useStore.getState()) : null;
   }, [rawDiscoveryData, tracks, appMode, recommendationEngine, recommendationRevision]);
@@ -902,7 +907,10 @@ export function AideoView() {
     };
   }, []);
 
-  const fetchRecommendations = async (forceRefresh = false) => {
+  const isFetchingRecsRef = useRef(false);
+  const pendingFetchRef = useRef<{ forceRefresh: boolean } | null>(null);
+
+  const performFetchRecommendations = async (forceRefresh = false) => {
     const context = () => hubContext(useStore.getState(), recommendationRevisionRef.current);
     const request = requestsRef.current.begin(context());
     const current = () => requestsRef.current.current(request, context());
@@ -951,7 +959,8 @@ export function AideoView() {
       if (!current()) return;
       tidalHubPoolRef.current = { context: request.context, tracks: tidalPool };
       const combined = tidalPool.length ? mergeTidalIntoHub(retrieved, tidalPool) : retrieved;
-      const ranked = await rankRecommendationHub(combined, useStore.getState(), request.generation);
+      const targetHub = combined || localHub;
+      const ranked = await rankRecommendationHub(targetHub, useStore.getState(), request.generation);
       if (!current()) return;
       const safe = filterRecommendationHub(ranked, useStore.getState());
       rankedHubCache = { context: request.context, time: Date.now(), data: safe };
@@ -967,6 +976,24 @@ export function AideoView() {
       if (current()) {
         setIsLoadingRecs(false);
         setIsRefreshingRecs(false);
+      }
+    }
+  };
+
+  const fetchRecommendations = async (forceRefresh = false) => {
+    if (isFetchingRecsRef.current) {
+      pendingFetchRef.current = { forceRefresh: (pendingFetchRef.current?.forceRefresh || forceRefresh) };
+      return;
+    }
+    isFetchingRecsRef.current = true;
+    try {
+      await performFetchRecommendations(forceRefresh);
+    } finally {
+      isFetchingRecsRef.current = false;
+      if (pendingFetchRef.current) {
+        const next = pendingFetchRef.current;
+        pendingFetchRef.current = null;
+        void fetchRecommendations(next.forceRefresh);
       }
     }
   };
@@ -2550,7 +2577,13 @@ export function AideoView() {
     );
   };
 
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
+  const effectivePageDesign = isV2
+    ? (aideoPageDesign && aideoPageDesign !== 'liquid' ? aideoPageDesign : 'liquid')
+    : (aideoPageDesign === 'liquid' ? 'classic' : (aideoPageDesign || 'classic'));
+
   const renderLayoutFilter = () => {
+    if (effectivePageDesign === 'liquid') return null;
     const layoutItems = [
       { id: 'classic' as const, label: 'Classic', icon: Layers, accent: '#3b82f6' },
       { id: 'spotify' as const, label: 'Grid', icon: Headphones, accent: 'var(--accent, #1db954)' },
@@ -2621,20 +2654,20 @@ export function AideoView() {
   };
 
   return (
-    <div className={`aideo-home-wrap layout-${aideoPageDesign} ${searchActive ? 'has-search-active' : ''}`} data-scroll-container="true">
+    <div className={`aideo-home-wrap layout-${effectivePageDesign} ${searchActive ? 'has-search-active' : ''}`} data-scroll-container="true">
       {/* Background tint overlay */}
-      {(aideoPageDesign === 'classic' || !['editorial', 'command', 'stage', 'spotify', 'apple'].includes(aideoPageDesign)) && (
+      {(effectivePageDesign === 'classic' || (!['editorial', 'command', 'stage', 'spotify', 'apple', 'liquid'].includes(effectivePageDesign as any) && (legacyUiMode || aideoPageDesign))) && (
         <div className="aideo-bg-tint"></div>
       )}
 
       <div className="aideo-home-content-container">
         {/* Collapsible Layout Filter (rendered here for classic and active search; modern layouts embed it directly in their top bar) */}
-        {(searchActive || aideoPageDesign === 'classic' || !['editorial', 'command', 'stage', 'spotify', 'apple'].includes(aideoPageDesign)) && (
+        {(searchActive || effectivePageDesign === 'classic' || (!['editorial', 'command', 'stage', 'spotify', 'apple', 'liquid'].includes(effectivePageDesign as any) && (legacyUiMode || aideoPageDesign))) && (
           renderLayoutFilter()
         )}
 
         {/* Premium Web Search Bar (classic design only; the other designs embed their own) */}
-      {(searchActive || aideoPageDesign === 'classic' || !['editorial', 'command', 'stage', 'spotify', 'apple'].includes(aideoPageDesign)) && (
+      {(searchActive || effectivePageDesign === 'classic' || (!['editorial', 'command', 'stage', 'spotify', 'apple', 'liquid'].includes(effectivePageDesign as any) && (legacyUiMode || aideoPageDesign))) && (
       <div style={{ marginBottom: 36, maxWidth: 640, position: 'relative' }} ref={dropdownRef}>
         {appMode !== 'local' && (
           <details className="unified-source-filter">
@@ -3561,20 +3594,24 @@ export function AideoView() {
         </div>
       ) : (
         <>
-          {aideoPageDesign === 'editorial' && <EditorialHome {...aideoHomeProps} />}
+          {effectivePageDesign === 'liquid' && (
+            <LiquidGlassHome {...aideoHomeProps} onQueueTrack={(t) => addToQueue(t)} />
+          )}
 
-          {aideoPageDesign === 'command' && <CommandDeckHome {...aideoHomeProps} />}
+          {effectivePageDesign === 'editorial' && <EditorialHome {...aideoHomeProps} />}
 
-          {aideoPageDesign === 'stage' && <StageHome {...aideoHomeProps} />}
+          {effectivePageDesign === 'command' && <CommandDeckHome {...aideoHomeProps} />}
 
-          {aideoPageDesign === 'spotify' && <HorizonHome {...aideoHomeProps} />}
+          {effectivePageDesign === 'stage' && <StageHome {...aideoHomeProps} />}
 
-          {aideoPageDesign === 'apple' && <SpatialGlassHome {...aideoHomeProps} />}
+          {effectivePageDesign === 'spotify' && <HorizonHome {...aideoHomeProps} />}
 
-          {(aideoPageDesign === 'classic' || !['editorial', 'command', 'stage', 'spotify', 'apple'].includes(aideoPageDesign)) && (
-            <>
-              {/* Greeting Header */}
-              <div className="aideo-greeting-header">
+          {effectivePageDesign === 'apple' && <SpatialGlassHome {...aideoHomeProps} />}
+
+          {(effectivePageDesign === 'classic' || (!['editorial', 'command', 'stage', 'spotify', 'apple', 'liquid'].includes(effectivePageDesign as any))) && (
+                <>
+                  {/* Greeting Header */}
+                  <div className="aideo-greeting-header">
                 <div className="aideo-header-info">
                   <motion.h1
                     initial={{ opacity: 0, y: -15 }}

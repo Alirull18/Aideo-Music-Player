@@ -7,6 +7,7 @@ import { StudioDeckLayout } from './StudioDeckLayout';
 import { VinylTurntableLayout } from './VinylTurntableLayout';
 import { EditorialPosterLayout } from './EditorialPosterLayout';
 import { PureScopeLayout } from './PureScopeLayout';
+import { LiquidTheaterLayout } from './LiquidTheaterLayout';
 
 export interface TheaterLayoutSwitchProps extends TheaterLayoutProps {
   design: TheaterModeDesign;
@@ -19,6 +20,8 @@ export function TheaterLayoutSwitch(props: TheaterLayoutSwitchProps) {
     <AnimatePresence mode="wait">
       {(() => {
         switch (design) {
+          case 'liquid':
+            return <LiquidTheaterLayout key="liquid" {...props} />;
           case 'zen':
             return <ZenLayout key="zen" {...props} />;
           case 'studio':
@@ -30,8 +33,9 @@ export function TheaterLayoutSwitch(props: TheaterLayoutSwitchProps) {
           case 'scope':
             return <PureScopeLayout key="scope" {...props} />;
           case 'stage':
-          default:
             return <StageLayout key="stage" {...props} />;
+          default:
+            return <LiquidTheaterLayout key="liquid" {...props} />;
         }
       })()}
     </AnimatePresence>

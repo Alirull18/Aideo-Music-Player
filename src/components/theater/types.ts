@@ -24,4 +24,5 @@ export interface TheaterLayoutProps {
   lowSpecMode?: boolean;
   canvas?: CanvasResult | null;
   canvasMode?: CanvasMode;
+  isInactive?: boolean;
 }

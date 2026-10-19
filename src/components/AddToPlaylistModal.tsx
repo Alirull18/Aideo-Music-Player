@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { baseName } from '../utils';
 
 export const AddToPlaylistModal = memo(function AddToPlaylistModal() {
-  const { playlistModalTrack, setPlaylistModalTrack, playlists, addToPlaylist, createPlaylist, setCustomPrompt } = useStore(
+  const { playlistModalTrack, setPlaylistModalTrack, playlists, addToPlaylist, createPlaylist, setCustomPrompt, uiVersion, legacyUiMode } = useStore(
     useShallow(s => ({
       playlistModalTrack: s.playlistModalTrack,
       setPlaylistModalTrack: s.setPlaylistModalTrack,
@@ -13,8 +13,12 @@ export const AddToPlaylistModal = memo(function AddToPlaylistModal() {
       addToPlaylist: s.addToPlaylist,
       createPlaylist: s.createPlaylist,
       setCustomPrompt: s.setCustomPrompt,
+      uiVersion: s.uiVersion,
+      legacyUiMode: s.legacyUiMode,
     }))
   );
+
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
 
   if (!playlistModalTrack) return null;
 
@@ -22,7 +26,7 @@ export const AddToPlaylistModal = memo(function AddToPlaylistModal() {
 
   return (
     <motion.div
-      className="modal-overlay"
+      className={`modal-overlay${isV2 ? ' v2-modal-overlay' : ''}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -30,12 +34,13 @@ export const AddToPlaylistModal = memo(function AddToPlaylistModal() {
       style={{ zIndex: 9999 }}
     >
       <motion.div
-        className="modal-content"
-        initial={{ scale: 0.9, opacity: 0 }}
+        className={`modal-content${isV2 ? ' v2-liquid-glass' : ''}`}
+        initial={{ scale: isV2 ? 0.96 : 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
+        exit={{ scale: isV2 ? 0.96 : 0.9, opacity: 0 }}
+        transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
         onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: 400, width: '100%', padding: 24 }}
+        style={{ maxWidth: 400, width: '100%', padding: 24, borderRadius: isV2 ? 20 : undefined, border: isV2 ? 'none' : undefined }}
       >
         <div style={{ marginBottom: 20 }}>
           <h2 style={{ margin: 0, fontSize: 20 }}>Add to Playlist</h2>

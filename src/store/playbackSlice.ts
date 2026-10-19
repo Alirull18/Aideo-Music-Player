@@ -386,6 +386,7 @@ export const createPlaybackSlice: StateCreator<PlayerState, [], [], any> = (set,
     }));
   },
   showQueue: false,
+  showLyricsDrawer: false,
   queue: [],
 
   chromecast_devices: [],
@@ -2141,7 +2142,39 @@ export const createPlaybackSlice: StateCreator<PlayerState, [], [], any> = (set,
   },
 
   toggleQueue: () => {
-    set(s => ({ showQueue: !s.showQueue }));
+    set(s => {
+      const next = !s.showQueue;
+      return {
+        showQueue: next,
+        showLyricsDrawer: next ? false : s.showLyricsDrawer,
+      };
+    });
+  },
+
+  openQueue: () => {
+    set({ showQueue: true, showLyricsDrawer: false });
+  },
+
+  closeQueue: () => {
+    set({ showQueue: false });
+  },
+
+  toggleLyricsDrawer: () => {
+    set(s => {
+      const next = !s.showLyricsDrawer;
+      return {
+        showLyricsDrawer: next,
+        showQueue: next ? false : s.showQueue,
+      };
+    });
+  },
+
+  openLyricsDrawer: () => {
+    set({ showLyricsDrawer: true, showQueue: false });
+  },
+
+  closeLyricsDrawer: () => {
+    set({ showLyricsDrawer: false });
   },
 
   lowSpecMode: localStorage.getItem('aideo_low_spec') === 'true',

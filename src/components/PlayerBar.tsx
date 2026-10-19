@@ -4,9 +4,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { motion } from 'framer-motion';
 import { 
   SkipBack, SkipForward, Play, Pause, Square, Shuffle, Repeat, Repeat1, 
-  Volume2, Volume1, VolumeX, SlidersHorizontal, X, ListMusic, Activity, 
+  Volume2, Volume1, VolumeX, SlidersHorizontal, ListMusic, Activity, 
   Infinity as InfinityIcon, Maximize2, Minimize2, Heart, ThumbsDown, Tv2,
-  Disc, Sparkles, Loader2
+  Disc, Sparkles, Loader2, Mic2, X
 } from 'lucide-react';
 import defaultCover from '../assets/default_cover.png';
 import { CastSelector } from './CastSelector';
@@ -49,68 +49,77 @@ function PlayerBarLyricPreview({
   );
 }
 
-function ClassicProgressRow({
+
+function PlayerBarCurrentTime() {
+  const positionSecs = useStore((s) => s.playback.position_secs);
+  return (
+    <span className="timecode" style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums', minWidth: 34, textAlign: 'right' }}>
+      {fmt(positionSecs)}
+    </span>
+  );
+}
+
+function PlayerBarCapsuleScrubber({
   duration,
   isLive,
-  waveformPeaks,
   onSeek,
+  inline,
 }: {
   duration: number;
   isLive: boolean;
-  waveformPeaks: number[];
-  onSeek: (pct: number) => void;
+  onSeek: (secs: number) => void;
+  inline?: boolean;
 }) {
   const positionSecs = useStore((s) => s.playback.position_secs);
-  const pct = duration > 0 ? (positionSecs / duration) * 100 : 0;
+  const pct = duration > 0 ? Math.min(100, Math.max(0, (positionSecs / duration) * 100)) : 0;
+  const [hoverPct, setHoverPct] = useState<number | null>(null);
 
   const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isLive || duration <= 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const clickPct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     onSeek(clickPct * duration);
   };
 
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isLive || duration <= 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const p = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    setHoverPct(p);
+  };
+
   return (
-    <div className="progress-row">
-      <span className="prog-time" style={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(positionSecs)}</span>
-      {isLive ? (
-        <div className="prog-track stream-active">
-          <motion.div 
-            className="stream-progress-fill"
-            animate={{ x: ['-100%', '100%'] }}
-            transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+    <div
+      className={`pb-capsule-scrubber-wrap ${inline ? 'pb-capsule-scrubber-inline' : ''}`}
+      onClick={handleSeek}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => setHoverPct(null)}
+      title={isLive ? "Live stream" : "Seek"}
+    >
+      <div className="pb-capsule-scrubber-track">
+        <div
+          className="pb-capsule-scrubber-fill"
+          style={{ width: isLive ? '100%' : `${pct}%` }}
+        />
+        {hoverPct !== null && !isLive && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              left: `${hoverPct * 100}%`,
+              width: 2,
+              background: 'rgba(255, 255, 255, 0.85)',
+            }}
           />
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800, letterSpacing: 2, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-            Streaming Live
-          </div>
-        </div>
-      ) : (
-        <div className="prog-track" onClick={handleSeek} style={{ position: 'relative', overflow: 'hidden' }}>
-          {waveformPeaks.length > 0 ? (
-            <div className="waveform-bar-container" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', gap: 2, padding: '0 4px', pointerEvents: 'none', zIndex: 1 }}>
-              {waveformPeaks.map((peak, idx) => {
-                const barPct = (idx / waveformPeaks.length) * 100;
-                const isPlayed = barPct <= pct;
-                return (
-                  <div
-                    key={idx}
-                    style={{
-                      flex: 1,
-                      height: `${Math.max(25, peak * 100)}%`,
-                      background: isPlayed ? 'var(--accent)' : 'var(--wave-idle)',
-                      borderRadius: 1,
-                      transition: 'background 0.1s ease',
-                    }}
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <div style={{ position: 'absolute', inset: 0, background: 'var(--wave-idle)' }} />
-          )}
-          <div className="prog-fill" style={{ width: `${pct}%`, opacity: 0.25 }} />
-        </div>
+        )}
+      </div>
+      {!isLive && (
+        <div
+          className="pb-capsule-scrubber-thumb"
+          style={{ left: `${pct}%` }}
+        />
       )}
-      <span className="prog-time" style={{ fontVariantNumeric: 'tabular-nums' }}>{isLive ? 'LIVE' : fmt(duration)}</span>
     </div>
   );
 }
@@ -216,7 +225,7 @@ function WaveformDeckTopScrubber({
                 style={{
                   height: `${Math.max(18, peak * 100)}%`,
                   background: isPlayed 
-                    ? 'linear-gradient(180deg, var(--accent, #8b5cf6), rgba(var(--accent-rgb), 0.7))' 
+                    ? 'linear-gradient(180deg, var(--art-primary, var(--accent)), rgba(var(--accent-rgb), 0.7))' 
                     : isHovered 
                     ? 'var(--wave-hover)' 
                     : 'var(--wave-idle)',
@@ -319,6 +328,72 @@ function VinylProgressRow({ duration, isLive, onSeek }: { duration: number; isLi
   );
 }
 
+function ClassicProgressRow({
+  duration,
+  isLive,
+  waveformPeaks,
+  onSeek,
+}: {
+  duration: number;
+  isLive: boolean;
+  waveformPeaks: number[];
+  onSeek: (pct: number) => void;
+}) {
+  const positionSecs = useStore((s) => s.playback.position_secs);
+  const pct = duration > 0 ? (positionSecs / duration) * 100 : 0;
+
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickPct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    onSeek(clickPct * duration);
+  };
+
+  return (
+    <div className="progress-row">
+      <span className="prog-time" style={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(positionSecs)}</span>
+      {isLive ? (
+        <div className="prog-track stream-active">
+          <motion.div 
+            className="stream-progress-fill"
+            animate={{ x: ['-100%', '100%'] }}
+            transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+          />
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800, letterSpacing: 2, color: 'var(--text-dim)', textTransform: 'uppercase' }}>
+            Streaming Live
+          </div>
+        </div>
+      ) : (
+        <div className="prog-track" onClick={handleSeek} style={{ position: 'relative', overflow: 'hidden' }}>
+          {waveformPeaks.length > 0 ? (
+            <div className="waveform-bar-container" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', gap: 2, padding: '0 4px', pointerEvents: 'none', zIndex: 1 }}>
+              {waveformPeaks.map((peak, idx) => {
+                const barPct = (idx / waveformPeaks.length) * 100;
+                const isPlayed = barPct <= pct;
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      flex: 1,
+                      height: `${Math.max(25, peak * 100)}%`,
+                      background: isPlayed ? 'var(--accent)' : 'var(--wave-idle)',
+                      borderRadius: 1,
+                      transition: 'background 0.1s ease',
+                    }}
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <div style={{ position: 'absolute', inset: 0, background: 'var(--wave-idle)' }} />
+          )}
+          <div className="prog-fill" style={{ width: `${pct}%`, opacity: 0.25 }} />
+        </div>
+      )}
+      <span className="prog-time" style={{ fontVariantNumeric: 'tabular-nums' }}>{isLive ? 'LIVE' : fmt(duration)}</span>
+    </div>
+  );
+}
+
 export function PlayerBar() {
   const {
     view, isMuted, toggleMute, coverArt, lyrics, lyricOffset,
@@ -328,6 +403,8 @@ export function PlayerBar() {
     autoplayEnabled, toggleAutoplay, toggleLoveTrack, toggleDislikeTrack,
     setMiniPlayerMode, desktopLyricsOpen, toggleDesktopLyrics,
     desktopLyricsLocked, toggleDesktopLyricsLocked,
+    legacyUiMode,
+    uiVersion,
     playerBarDesign,
     playbackStatus,
     playbackCurrentTrack,
@@ -367,6 +444,8 @@ export function PlayerBar() {
     toggleDesktopLyrics: s.toggleDesktopLyrics,
     desktopLyricsLocked: s.desktopLyricsLocked,
     toggleDesktopLyricsLocked: s.toggleDesktopLyricsLocked,
+    legacyUiMode: s.legacyUiMode,
+    uiVersion: s.uiVersion,
     playerBarDesign: s.playerBarDesign,
     playbackStatus: s.playback.status,
     playbackCurrentTrack: s.playback.current_track,
@@ -396,6 +475,22 @@ export function PlayerBar() {
   const trackTitle = current?.title || (playbackCurrentTrack?.startsWith('http') ? getStreamName(playbackCurrentTrack) : baseName(playbackCurrentTrack)) || 'No Media Loaded';
   const trackArtist = current?.artist || (playbackCurrentTrack?.startsWith('http') ? 'Online Stream' : '—');
   const isLive = isRadioStream(current, playbackCurrentTrack, duration);
+
+  const losslessPillText = useMemo(() => {
+    if (audioPathPresentation.isBitPerfect) return 'BIT-PERFECT';
+    if (current?.format) {
+      const fmtUpper = current.format.toUpperCase() === 'YOUTUBE DIRECT' ? 'STREAM' : current.format.toUpperCase();
+      const rawRate = audioPathPresentation.outputRate > 0 ? audioPathPresentation.outputRate : ((current as any)?.sample_rate || 0);
+      const rateStr = rawRate > 0 ? `${Math.round(rawRate / 1000)}` : '';
+      const bitDepth = (current as any)?.bit_depth || (current as any)?.bits_per_sample;
+      const bitsStr = bitDepth ? `${bitDepth}` : '';
+      if (bitsStr && rateStr) return `${bitsStr}/${rateStr} ${fmtUpper}`;
+      if (rateStr) return `${rateStr}k ${fmtUpper}`;
+      return fmtUpper;
+    }
+    if (audioPathPresentation.badge?.label) return audioPathPresentation.badge.label;
+    return 'LOSSLESS';
+  }, [audioPathPresentation, current]);
 
   // Render Quality Tag Helper
   const renderQualityTag = () => {
@@ -492,7 +587,7 @@ export function PlayerBar() {
           style={{ padding: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           {isMuted || playbackVolume === 0 ? (
-            <VolumeX size={16} color="var(--accent, #8b5cf6)" />
+            <VolumeX size={16} color="var(--art-primary, var(--accent))" />
           ) : playbackVolume < 0.5 ? (
             <Volume1 size={16} color="var(--text-dim)" />
           ) : (
@@ -608,9 +703,212 @@ export function PlayerBar() {
   let content: React.ReactNode = null;
 
   // -------------------------------------------------------------
-  // VARIANT 1: CLASSIC STUDIO (Default 3-Column Desktop Layout)
+  // VARIANT 0: LIQUID GLASS (v2 Floating Capsule Dock)
   // -------------------------------------------------------------
-  if (playerBarDesign === 'classic' || !playerBarDesign) {
+  const isV2 = uiVersion !== 'v1-legacy' && !legacyUiMode && (playerBarDesign === 'liquid' || !playerBarDesign);
+  if (isV2) {
+    content = (
+      <div className="player-bar design-liquid v2-liquid-glass v2-floating-capsule">
+        {/* LEFT ZONE: 52x52px rounded album cover, Track Title, Artist Name, Heart toggle, and Audio Quality Pill */}
+        <div className="pb-left" style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: '1 1 260px', maxWidth: '320px' }}>
+          <motion.div
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            className="pb-thumb"
+            onClick={() => setView('nowplaying')}
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: 12,
+              overflow: 'hidden',
+              position: 'relative',
+              flexShrink: 0,
+              cursor: 'pointer',
+              boxShadow: '0 8px 24px -4px rgba(0, 0, 0, 0.65), 0 0 14px rgba(var(--accent-rgb), 0.25)',
+            }}
+          >
+            <img src={effectiveCover} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            {isLive && <div className="stream-badge-mini">LIVE</div>}
+          </motion.div>
+
+          <div className="pb-info" style={{ minWidth: 0, flex: 1, overflow: 'hidden' }} onClick={() => setView('nowplaying')}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden' }}>
+              <span
+                style={{
+                  fontSize: 15,
+                  fontWeight: 700,
+                  color: 'var(--text)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  letterSpacing: '-0.2px',
+                  lineHeight: 1.3,
+                }}
+                title={trackTitle}
+              >
+                {trackTitle}
+              </span>
+              {renderQualityTag()}
+              {isLive && (
+                <motion.div 
+                  animate={{ opacity: [1, 0.4, 1] }} 
+                  transition={{ duration: 1.5, repeat: Infinity }}
+                  style={{ width: 7, height: 7, borderRadius: '50%', background: '#ef4444', boxShadow: '0 0 8px #ef4444', flexShrink: 0 }} 
+                />
+              )}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
+              <span
+                style={{
+                  fontSize: 13,
+                  color: 'var(--text-dim)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  maxWidth: '130px',
+                }}
+              >
+                {trackArtist}
+              </span>
+              {/* Clickable JetBrains Mono Audio Quality Pill (opens AudioControlCenter) */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleControlCenter();
+                }}
+                title="Open Audio Control Center"
+                className="audio-quality-pill"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 3,
+                  padding: '1px 6px',
+                  borderRadius: 6,
+                  background: 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  color: audioPathPresentation.isBitPerfect ? 'var(--cyan-ink, #22d3ee)' : 'var(--text-dim)',
+                  fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+                  fontSize: 10,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  letterSpacing: '0.3px',
+                }}
+              >
+                {losslessPillText}
+              </button>
+            </div>
+          </div>
+          {current && !isRadioStream(current) && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleLoveTrack(current.path);
+              }}
+              className="pb-love-btn"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: current.loved === 1 ? '#ef4444' : 'var(--text-dim)',
+                cursor: 'pointer',
+                padding: 4,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'color 0.2s ease, transform 0.2s ease',
+              }}
+              title={current.loved === 1 ? "Remove from Loved Streams" : "Add to Loved Streams"}
+            >
+              <Heart size={16} fill={current.loved === 1 ? '#ef4444' : 'transparent'} />
+            </button>
+          )}
+        </div>
+
+        {/* CENTER ZONE: Shuffle, Prev, circular Play/Pause button with spring scale feedback, Next, Repeat, sleek scrub bar with JetBrains Mono timecodes */}
+        <div className="pb-center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: '1 1 auto', minWidth: 0, gap: 4 }}>
+          <div className="pb-buttons" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button className={`pb-btn ${shuffle ? 'active' : ''}`} onClick={toggleShuffle} title="Shuffle">
+              <Shuffle size={15} />
+            </button>
+            <button className="pb-btn" onClick={playPrev} title="Previous">
+              <SkipBack size={19} fill="currentColor" />
+            </button>
+            <motion.button
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+              className="pb-btn play"
+              onClick={isPlaying ? pauseTrack : resumeTrack}
+              title={isBuffering ? "Buffering stream..." : isPlaying ? "Pause" : "Play"}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                background: '#ffffff',
+                color: '#07070d',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.4), 0 0 16px rgba(var(--accent-rgb), 0.3)',
+                border: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              {isBuffering ? (
+                <Loader2 size={19} className="animate-spin" color="#07070d" />
+              ) : isPlaying ? (
+                <Pause size={19} fill="currentColor" color="#07070d" />
+              ) : (
+                <Play size={19} fill="currentColor" color="#07070d" style={{ marginLeft: 2 }} />
+              )}
+            </motion.button>
+            <button className="pb-btn" onClick={playNext} title="Next">
+              <SkipForward size={19} fill="currentColor" />
+            </button>
+            <button className={`pb-btn ${repeat !== 'none' ? 'active' : ''}`} onClick={toggleRepeat} title={`Repeat: ${repeat === 'none' ? 'Off' : repeat === 'all' ? 'All' : 'One'}`}>
+              {repeat === 'one' ? <Repeat1 size={15} /> : <Repeat size={15} />}
+            </button>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', maxWidth: 420 }}>
+            <PlayerBarCurrentTime />
+            <div style={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <PlayerBarCapsuleScrubber duration={duration} isLive={isLive} onSeek={seek} inline />
+            </div>
+            <span className="timecode" style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, color: 'var(--text-dim)', fontVariantNumeric: 'tabular-nums', minWidth: 34, textAlign: 'left' }}>
+              {isLive ? 'LIVE' : fmt(duration)}
+            </span>
+          </div>
+        </div>
+
+        {/* RIGHT ZONE: Lyrics drawer button, Queue drawer button, Audio Studio button, and smooth pill Volume slider */}
+        <div className="pb-right" style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'flex-end', flex: '1 1 260px', maxWidth: '320px' }}>
+          <button
+            className={`pb-btn ${view === 'fullscreen' || desktopLyricsOpen ? 'active' : ''}`}
+            onClick={() => setView(view === 'fullscreen' ? 'nowplaying' : 'fullscreen')}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              toggleDesktopLyrics();
+            }}
+            title="Synced Lyrics (Left-click: Fullscreen Theater, Right-click: Desktop Bar)"
+          >
+            <Mic2 size={17} />
+          </button>
+          <button className={`pb-btn ${showQueue ? 'active' : ''}`} onClick={toggleQueue} title="Up Next (Queue)">
+            <ListMusic size={17} />
+          </button>
+          <button className={`pb-btn ${dsp.enabled ? 'active' : ''}`} onClick={toggleControlCenter} title="Audio Engine & DSP Studio">
+            <SlidersHorizontal size={17} />
+          </button>
+          {renderVolume(true)}
+        </div>
+      </div>
+    );
+  } else if (playerBarDesign === 'classic' || !playerBarDesign || playerBarDesign === 'liquid') {
+    // -------------------------------------------------------------
+    // VARIANT 1: ORIGINAL CLASSIC STUDIO (96px Legacy Docked Bar)
+    // -------------------------------------------------------------
     content = (
       <div className="player-bar design-classic">
         {/* LEFT */}

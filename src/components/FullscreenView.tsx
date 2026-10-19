@@ -29,7 +29,8 @@ import {
   Heart,
   Activity,
   Infinity as InfinityIcon,
-  Tv2
+  Tv2,
+  MoreHorizontal
 } from 'lucide-react';
 import defaultCover from '../assets/default_cover.png';
 import { LiquidBackground } from './LiquidBackground';
@@ -45,6 +46,7 @@ import { TheaterSignalPathModal } from './theater/TheaterSignalPathModal';
 import { getAudioPathPresentation } from '../utils/audioPath';
 
 const THEATER_NAMES: Record<TheaterModeDesign, string> = {
+  liquid: 'Liquid Glass',
   stage: 'Stage View',
   zen: 'Zen Mode',
   studio: 'Studio Deck',
@@ -88,6 +90,7 @@ export function FullscreenView() {
     isTranslating,
     getRomaji,
     albumArtFit,
+    legacyUiMode,
     theaterModeDesign,
     setTheaterModeDesign,
     theaterHudStyle,
@@ -113,6 +116,11 @@ export function FullscreenView() {
     currentCanvas,
     cycleCanvasMode,
     setCurrentCanvas,
+    uiVersion,
+    playbackRate,
+    setPlaybackRate,
+    adjustLyricOffset,
+    setLyricOffset,
   } = useStore(useShallow(s => ({
     playbackPositionSecs: s.playback.position_secs,
     playbackCurrentTrack: s.playback.current_track,
@@ -147,6 +155,7 @@ export function FullscreenView() {
     isTranslating: s.isTranslating,
     getRomaji: s.getRomaji,
     albumArtFit: s.albumArtFit,
+    legacyUiMode: s.legacyUiMode,
     theaterModeDesign: s.theaterModeDesign,
     setTheaterModeDesign: s.setTheaterModeDesign,
     theaterHudStyle: s.theaterHudStyle,
@@ -165,11 +174,18 @@ export function FullscreenView() {
     currentCanvas: s.currentCanvas,
     cycleCanvasMode: s.cycleCanvasMode,
     setCurrentCanvas: s.setCurrentCanvas,
+    uiVersion: s.uiVersion,
+    playbackRate: s.playbackRate,
+    setPlaybackRate: s.setPlaybackRate,
+    adjustLyricOffset: s.adjustLyricOffset,
+    setLyricOffset: s.setLyricOffset,
   })));
 
   const [isQueueDrawerOpen, setIsQueueDrawerOpen] = useState(false);
   const [isSignalPathOpen, setIsSignalPathOpen] = useState(false);
+  const [isSecondarySettingsOpen, setIsSecondarySettingsOpen] = useState(false);
 
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
   const effectiveCover = coverArt || currentTrack?.cover_url || defaultCover;
   const trackDuration = currentTrack?.duration || 0;
 
@@ -318,22 +334,28 @@ export function FullscreenView() {
         }
       } else if (key === 'l') {
         e.preventDefault();
-        const order: TheaterModeDesign[] = ['stage', 'zen', 'studio', 'vinyl', 'poster', 'scope'];
-        const cur = useStore.getState().theaterModeDesign;
-        const next = order[(order.indexOf(cur) + 1) % order.length];
-        useStore.getState().setTheaterModeDesign(next);
-        window.dispatchEvent(new CustomEvent('ui-toast', {
-          detail: { message: `Fullscreen layout: ${THEATER_NAMES[next]}`, type: 'info' }
-        }));
+        const currentTheaterDesign = useStore.getState().theaterModeDesign;
+        if (useStore.getState().legacyUiMode || (currentTheaterDesign && currentTheaterDesign !== 'liquid')) {
+          const order: TheaterModeDesign[] = ['stage', 'zen', 'studio', 'vinyl', 'poster', 'scope'];
+          const cur = currentTheaterDesign || 'stage';
+          const next = order[(order.indexOf(cur) + 1) % order.length];
+          useStore.getState().setTheaterModeDesign(next);
+          window.dispatchEvent(new CustomEvent('ui-toast', {
+            detail: { message: `Fullscreen layout: ${THEATER_NAMES[next]}`, type: 'info' }
+          }));
+        }
       } else if (key === 'h') {
         e.preventDefault();
-        const hudOrder: TheaterHudStyle[] = ['capsule', 'master', 'minimal', 'analog'];
-        const curHud = useStore.getState().theaterHudStyle;
-        const nextHud = hudOrder[(hudOrder.indexOf(curHud) + 1) % hudOrder.length];
-        useStore.getState().setTheaterHudStyle(nextHud);
-        window.dispatchEvent(new CustomEvent('ui-toast', {
-          detail: { message: `Theater HUD: ${THEATER_HUD_NAMES[nextHud]}`, type: 'info' }
-        }));
+        const currentTheaterDesign = useStore.getState().theaterModeDesign;
+        if (useStore.getState().legacyUiMode || (currentTheaterDesign && currentTheaterDesign !== 'liquid')) {
+          const hudOrder: TheaterHudStyle[] = ['capsule', 'master', 'minimal', 'analog'];
+          const curHud = useStore.getState().theaterHudStyle;
+          const nextHud = hudOrder[(hudOrder.indexOf(curHud) + 1) % hudOrder.length];
+          useStore.getState().setTheaterHudStyle(nextHud);
+          window.dispatchEvent(new CustomEvent('ui-toast', {
+            detail: { message: `Theater HUD: ${THEATER_HUD_NAMES[nextHud]}`, type: 'info' }
+          }));
+        }
       } else if (key === 'v') {
         e.preventDefault();
         const modes: ('baseline' | 'circle' | 'wave')[] = ['baseline', 'circle', 'wave'];
@@ -377,17 +399,17 @@ export function FullscreenView() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [setView, isQueueDrawerOpen, isSignalPathOpen]);
 
-  // Autohide HUD timer: 3.5 seconds of inactivity
+  // Autohide HUD timer: 3.0 seconds of inactivity
   useEffect(() => {
     const resetTimer = () => {
       setIsHUDHidden(false);
       if (activityTimer.current) {
         clearTimeout(activityTimer.current);
       }
-      if (!isQueueDrawerOpen && !isSignalPathOpen) {
+      if (!isQueueDrawerOpen && !isSignalPathOpen && !isSecondarySettingsOpen) {
         activityTimer.current = window.setTimeout(() => {
           setIsHUDHidden(true);
-        }, 3500);
+        }, 3000);
       }
     };
 
@@ -529,30 +551,6 @@ export function FullscreenView() {
 
       {/* Floating Top Actions Bar */}
       <div className="fullscreen-top-bar">
-        {/* Floating Canvas Mode Toggle */}
-        <button
-          className="fullscreen-layout-toggle fullscreen-canvas-toggle"
-          onClick={() => {
-            cycleCanvasMode();
-            const modes: Record<CanvasMode, string> = {
-              artwork: 'Artwork Only',
-              backdrop: 'Backdrop Only',
-              both: 'Artwork & Backdrop',
-              off: 'Disabled',
-            };
-            const nextMode: CanvasMode = (['artwork', 'backdrop', 'both', 'off'] as CanvasMode[])[
-              ((['artwork', 'backdrop', 'both', 'off'] as CanvasMode[]).indexOf(canvasMode) + 1) % 4
-            ];
-            window.dispatchEvent(new CustomEvent('ui-toast', {
-              detail: { message: `Theater Canvas: ${modes[nextMode]}`, type: 'info' }
-            }));
-          }}
-          title={`Motion Canvas: ${canvasMode.toUpperCase()} (Click to cycle mode)`}
-        >
-          <Tv2 size={16} />
-          <span>Canvas: {canvasMode === 'off' ? 'Off' : canvasMode.charAt(0).toUpperCase() + canvasMode.slice(1)}</span>
-        </button>
-
         {/* Floating HUD Style Toggle */}
         <button
           className="fullscreen-layout-toggle fullscreen-hud-toggle"
@@ -565,6 +563,7 @@ export function FullscreenView() {
             }));
           }}
           title={`HUD: ${THEATER_HUD_NAMES[theaterHudStyle]} (Click or press H to cycle style)`}
+          style={isV2 ? { display: 'none' } : undefined}
         >
           <Sliders size={16} />
           <span>{THEATER_HUD_NAMES[theaterHudStyle]}</span>
@@ -575,14 +574,176 @@ export function FullscreenView() {
           className="fullscreen-layout-toggle"
           onClick={() => {
             const order: TheaterModeDesign[] = ['stage', 'zen', 'studio', 'vinyl', 'poster', 'scope'];
-            const next = order[(order.indexOf(theaterModeDesign) + 1) % order.length];
+            const next = order[(order.indexOf(theaterModeDesign || 'stage') + 1) % order.length];
             setTheaterModeDesign(next);
           }}
-          title={`Current: ${THEATER_NAMES[theaterModeDesign]} (Click or press L to change layout)`}
+          title={`Current: ${THEATER_NAMES[theaterModeDesign || 'stage']} (Click or press L to change layout)`}
+          style={isV2 ? { display: 'none' } : undefined}
         >
           <LayoutGrid size={16} />
-          <span>{THEATER_NAMES[theaterModeDesign]}</span>
+          <span>{THEATER_NAMES[theaterModeDesign || 'stage']}</span>
         </button>
+
+        {/* Discreet Secondary Settings Glass Pill */}
+        <div style={{ position: 'relative' }}>
+          <button
+            className={`fullscreen-layout-toggle ${isSecondarySettingsOpen ? 'active' : ''}`}
+            onClick={() => setIsSecondarySettingsOpen(prev => !prev)}
+            title="Secondary settings & audio controls (...)"
+            aria-label="Secondary settings"
+            style={{ width: 44, height: 44, padding: 0, justifyContent: 'center', borderRadius: '50%' }}
+          >
+            <MoreHorizontal size={18} />
+          </button>
+
+          {isSecondarySettingsOpen && (
+            <div
+              className="liquid-glass v2-liquid-glass"
+              style={{
+                position: 'absolute',
+                top: 52,
+                right: 0,
+                padding: '16px',
+                borderRadius: 20,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                zIndex: 200,
+                minWidth: 260,
+                boxShadow: '0 20px 48px rgba(0,0,0,0.6)',
+              }}
+            >
+              {/* Secondary Control 1: Lyric Timing Offset (–100ms / reset / +100ms) */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                  Lyric Sync Offset
+                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(255, 255, 255, 0.06)', borderRadius: 10, padding: 4 }}>
+                  <button
+                    onClick={() => adjustLyricOffset(-100)}
+                    style={{ flex: 1, padding: '6px 8px', borderRadius: 8, border: 'none', background: 'rgba(255, 255, 255, 0.08)', color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
+                    title="Lyrics 100ms earlier"
+                  >
+                    –100ms
+                  </button>
+                  <button
+                    onClick={() => setLyricOffset(0)}
+                    style={{ flex: 1, padding: '6px 8px', borderRadius: 8, border: 'none', background: 'transparent', color: lyricOffset !== 0 ? (accentColor || '#22d3ee') : 'var(--text-dim)', fontSize: 11, cursor: 'pointer', fontWeight: 800 }}
+                    title="Click to reset offset to 0ms"
+                  >
+                    {lyricOffset > 0 ? `+${lyricOffset}` : lyricOffset}ms
+                  </button>
+                  <button
+                    onClick={() => adjustLyricOffset(100)}
+                    style={{ flex: 1, padding: '6px 8px', borderRadius: 8, border: 'none', background: 'rgba(255, 255, 255, 0.08)', color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}
+                    title="Lyrics 100ms later"
+                  >
+                    +100ms
+                  </button>
+                </div>
+              </div>
+
+              {/* Secondary Control 2: Pitch & Playback Speed */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+                  Playback Speed
+                </span>
+                <div style={{ display: 'flex', gap: 4, background: 'rgba(255, 255, 255, 0.06)', borderRadius: 10, padding: 4 }}>
+                  {[0.8, 1.0, 1.25, 1.5].map(rate => (
+                    <button
+                      key={rate}
+                      onClick={() => setPlaybackRate(rate)}
+                      style={{
+                        flex: 1,
+                        padding: '6px 6px',
+                        borderRadius: 8,
+                        border: 'none',
+                        background: Math.abs(playbackRate - rate) < 0.05 ? (accentColor || '#22d3ee') : 'transparent',
+                        color: Math.abs(playbackRate - rate) < 0.05 ? '#000000' : 'var(--text-dim)',
+                        fontSize: 11,
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      {rate}x
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Secondary Control 3: Theater Layout Switcher */}
+              <button
+                className="fullscreen-layout-toggle"
+                style={{ width: '100%', justifyContent: 'flex-start' }}
+                onClick={() => {
+                  const order: TheaterModeDesign[] = ['liquid', 'stage', 'zen', 'studio', 'vinyl', 'poster', 'scope'];
+                  const cur = theaterModeDesign || 'liquid';
+                  const next = order[(order.indexOf(cur) + 1) % order.length];
+                  setTheaterModeDesign(next);
+                  window.dispatchEvent(new CustomEvent('ui-toast', {
+                    detail: { message: `Layout: ${THEATER_NAMES[next]}`, type: 'info' }
+                  }));
+                }}
+                title="Switch Theater Layout"
+              >
+                <LayoutGrid size={16} />
+                <span>Layout: {THEATER_NAMES[theaterModeDesign || 'liquid']}</span>
+              </button>
+
+              {/* Floating Canvas Mode Toggle */}
+              <button
+                className="fullscreen-layout-toggle fullscreen-canvas-toggle"
+                style={{ width: '100%', justifyContent: 'flex-start' }}
+                onClick={() => {
+                  cycleCanvasMode();
+                  const modes: Record<CanvasMode, string> = {
+                    artwork: 'Artwork Only',
+                    backdrop: 'Backdrop Only',
+                    both: 'Artwork & Backdrop',
+                    off: 'Disabled',
+                  };
+                  const nextMode: CanvasMode = (['artwork', 'backdrop', 'both', 'off'] as CanvasMode[])[
+                    ((['artwork', 'backdrop', 'both', 'off'] as CanvasMode[]).indexOf(canvasMode) + 1) % 4
+                  ];
+                  window.dispatchEvent(new CustomEvent('ui-toast', {
+                    detail: { message: `Theater Canvas: ${modes[nextMode]}`, type: 'info' }
+                  }));
+                }}
+                title={`Motion Canvas: ${canvasMode.toUpperCase()} (Click to cycle mode)`}
+              >
+                <Tv2 size={16} />
+                <span>Canvas: {canvasMode === 'off' ? 'Off' : canvasMode.charAt(0).toUpperCase() + canvasMode.slice(1)}</span>
+              </button>
+
+              {/* Visualizer Mode Toggle */}
+              <button
+                className="fullscreen-layout-toggle"
+                style={{ width: '100%', justifyContent: 'flex-start' }}
+                onClick={() => {
+                  const modes: ('baseline' | 'circle' | 'wave')[] = ['baseline', 'circle', 'wave'];
+                  const nextIdx = (modes.indexOf(vizMode) + 1) % modes.length;
+                  setVizMode(modes[nextIdx]);
+                }}
+                title={`Visualizer: ${vizMode.toUpperCase()}`}
+              >
+                <Activity size={16} />
+                <span>Visualizer: {vizMode.toUpperCase()}</span>
+              </button>
+
+              {/* Liquid Backdrop Toggle */}
+              <button
+                className="fullscreen-layout-toggle"
+                style={{ width: '100%', justifyContent: 'flex-start' }}
+                onClick={toggleLiquidBackground}
+                title={liquidBackgroundEnabled ? 'Disable animated background' : 'Enable animated background'}
+              >
+                <Sparkles size={16} />
+                <span>Mesh Bg: {liquidBackgroundEnabled ? 'On' : 'Off'}</span>
+              </button>
+            </div>
+          )}
+        </div>
 
         {/* Floating Exit Button */}
         <button
@@ -596,7 +757,7 @@ export function FullscreenView() {
 
       {/* Main Content Pane */}
       <TheaterLayoutSwitch
-        design={theaterModeDesign}
+        design={(theaterModeDesign === 'liquid' || (!legacyUiMode && !theaterModeDesign)) ? 'liquid' : (theaterModeDesign || 'stage')}
         currentTrack={currentTrack}
         effectiveCover={effectiveCover}
         playbackCurrentTrack={playbackCurrentTrack}
@@ -618,6 +779,7 @@ export function FullscreenView() {
         lowSpecMode={dsp.low_spec_mode}
         canvas={canvasEnabled ? currentCanvas : null}
         canvasMode={canvasMode}
+        isInactive={isHUDHidden}
       />
 
       {/* Sharp Glowing Neon Visualizer Baseline / Wave */}

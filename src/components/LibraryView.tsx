@@ -2,7 +2,7 @@ import { manageSourceQueue } from '../store/sourcePlayback';
 import { SourceMenu } from './SourceMenu';
 import { LibraryHealthPanel } from './LibraryHealthPanel';
 import { useDownloadStore } from '../store/downloadStore';
-import { useState, useEffect, memo, useCallback, useMemo } from 'react';
+import { useState, useEffect, memo, useCallback, useMemo, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../store';
 import { chainQueueOperation } from '../store/playbackSlice';
@@ -20,11 +20,45 @@ import { useVirtualList } from '../utils/useVirtualList';
 import { safeGetStorage, safeSetStorage } from '../utils/storage';
 import { matchesSearchQuery } from '../utils/searchParser';
 import { useRef } from 'react';
-import { AlbumsView } from './AlbumsView';
+const AlbumsView = lazy(() => import('./AlbumsView').then(m => ({ default: m.AlbumsView })));
 import { SimpleLRU } from '../utils/lruCache';
 import { fmt, baseName, isStreamTrack, isLosslessTrack, cloudTrackToVirtualTrack, getMenuPosition, startSonicMix } from '../utils';
 import { shuffleArray } from '../utils/shuffle';
+import { LiquidPageHeader } from './common/LiquidPageHeader';
 import './LibraryDesigns.css';
+
+export function formatCodecBitrate(track: any): string {
+  if (!track) return '';
+  const rawFormat = (track.format || track.active_quality?.codec || track.catalog_quality?.codec || '').trim().toUpperCase();
+  const formatName = rawFormat || 'AUDIO';
+  
+  if (track.bitrate) {
+    const kbps = track.bitrate > 10000 ? Math.round(track.bitrate / 1000) : Math.round(track.bitrate);
+    return `${formatName} ${kbps} kbps`;
+  }
+  if (formatName === 'FLAC') {
+    return 'FLAC 1411 kbps';
+  }
+  if (formatName === 'WAV') {
+    return 'WAV 1411 kbps';
+  }
+  if (formatName === 'ALAC') {
+    return 'ALAC 1411 kbps';
+  }
+  if (formatName === 'MP3') {
+    return 'MP3 320 kbps';
+  }
+  if (formatName === 'AAC') {
+    return 'AAC 256 kbps';
+  }
+  if (formatName === 'OGG' || formatName === 'OPUS') {
+    return `${formatName} 160 kbps`;
+  }
+  if (formatName.includes('DSD') || formatName.includes('DSF') || formatName.includes('DFF')) {
+    return 'DSD 5645 kbps';
+  }
+  return formatName;
+}
 
 export const LIBRARY_DESIGNS: { id: LibraryDesign; label: string; icon: React.ReactNode; desc: string }[] = [
   { id: 'classic', label: 'Classic', icon: <LayoutGrid size={14} />, desc: 'Track table and album grid' },
@@ -164,7 +198,7 @@ function CloudCacheButton({ streamUrl, cacheCloudTrack, deleteCachedTrack, cache
 const coverArtCache = new SimpleLRU<string, string | null>(300);
 const pendingArtRequests = new SimpleLRU<string, Promise<any>>(300);
 
-function TrackThumbnail({ path, coverUrl }: { path: string, coverUrl?: string | null }) {
+function TrackThumbnail({ path, coverUrl, isV2 }: { path: string, coverUrl?: string | null, isV2?: boolean }) {
   const targetPath = coverUrl || path;
   const isDirectWebUrl = !!targetPath && (targetPath.startsWith('http://') || targetPath.startsWith('https://') || targetPath.startsWith('data:'));
   const [art, setArt] = useState<string | null>(() => {
@@ -216,8 +250,11 @@ function TrackThumbnail({ path, coverUrl }: { path: string, coverUrl?: string | 
   }, [targetPath, isDirectWebUrl]);
 
   return (
-    <div className="lib-thumb-mini">
-      <img src={art || defaultCover} alt="" loading="lazy" decoding="async" />
+    <div
+      className={`lib-thumb-mini ${isV2 ? 'v2-thumb-42' : ''}`}
+      style={isV2 ? { width: 42, height: 42, borderRadius: 10, overflow: 'hidden', flexShrink: 0 } : undefined}
+    >
+      <img src={art || defaultCover} alt="" loading="lazy" decoding="async" style={isV2 ? { width: '100%', height: '100%', objectFit: 'cover' } : undefined} />
     </div>
   );
 }
@@ -566,6 +603,9 @@ interface TrackRowProps {
   onRowClick?: (t: any, i: number, e: React.MouseEvent) => void;
   onSelectArtist?: (artist: string) => void;
   design?: LibraryDesign;
+  isV2?: boolean;
+  hasMultiSelect?: boolean;
+  onToggleSelect?: (e: React.MouseEvent) => void;
 }
 
 const TrackRow = memo(({ 
@@ -573,13 +613,19 @@ const TrackRow = memo(({
   playTrack, setView, onOpenMenu,
   toggleLoveTrack, toggleDislikeTrack, cacheCloudTrack, deleteCachedTrack, cachedCloudHashes,
   isDraggable, isDragged, isDragOver, onPointerDragStart, isSelected, onRowClick, onSelectArtist,
-  design
+  design,
+  isV2,
+  hasMultiSelect,
+  onToggleSelect,
 }: TrackRowProps) => {
+  const [hovered, setHovered] = useState(false);
   const isDolbyAtmos = t.format?.toLowerCase() === 'dolby' || t.format?.toLowerCase() === 'atmos' || t.format?.toLowerCase() === 'dolby atmos';
   return (
     <tr 
-      className={`track-row${active ? ' playing' : ''}${isSelected ? ' selected' : ''}`}
+      className={`track-row${isV2 ? ' v2-hover-pill-row' : ''}${active ? ' playing' : ''}${isSelected ? ' selected' : ''}`}
       data-playlist-track-index={i}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       onContextMenu={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -589,6 +635,8 @@ const TrackRow = memo(({
         position: 'relative', 
         zIndex: 1,
         opacity: isDragged ? 0.35 : 1,
+        height: isV2 ? 56 : undefined,
+        borderRadius: isV2 ? 12 : undefined,
         background: isSelected 
           ? 'rgba(var(--accent-rgb, 139, 92, 246), 0.16)' 
           : (isDragOver ? 'rgba(var(--accent-rgb, 139, 92, 246), 0.16)' : undefined),
@@ -612,7 +660,8 @@ const TrackRow = memo(({
           fontSize: 12,
           fontWeight: isSelected ? 800 : 'normal',
           cursor: isDraggable ? 'grab' : 'inherit',
-          userSelect: 'none'
+          userSelect: 'none',
+          padding: isV2 ? '0 12px' : undefined
         }}
         title={isDraggable ? 'Drag to reorder' : undefined}
       >
@@ -629,6 +678,28 @@ const TrackRow = memo(({
           >
             <GripVertical size={14} style={{ opacity: isDragged ? 0.3 : 0.6 }} />
           </div>
+        ) : isV2 ? (
+          (hovered || isSelected || hasMultiSelect) ? (
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleSelect?.(e);
+              }}
+              onChange={() => {}}
+              aria-label={`Select ${t.title || 'track'}`}
+              style={{ cursor: 'pointer', width: 14, height: 14 }}
+            />
+          ) : active ? (
+            <div className="v2-mini-equalizer" style={{ display: 'inline-flex', alignItems: 'flex-end', gap: 2, height: 14 }} aria-label="Playing">
+              <span style={{ width: 3, height: 12, background: 'var(--accent, #8b5cf6)', borderRadius: 1 }} />
+              <span style={{ width: 3, height: 7, background: 'var(--accent, #8b5cf6)', borderRadius: 1 }} />
+              <span style={{ width: 3, height: 14, background: 'var(--accent, #8b5cf6)', borderRadius: 1 }} />
+            </div>
+          ) : (
+            i + 1
+          )
         ) : (
           design === 'brutalist' ? (
             active ? '[▶]' : `[${String(i + 1).padStart(2, '0')}]`
@@ -686,10 +757,10 @@ const TrackRow = memo(({
       <td>
         {design === 'editorial' ? (
           <div className="editorial-sleeve-thumb">
-            <TrackThumbnail path={t.path} coverUrl={t.cover_url} />
+            <TrackThumbnail path={t.path} coverUrl={t.cover_url} isV2={isV2} />
           </div>
         ) : (
-          <TrackThumbnail path={t.path} coverUrl={t.cover_url} />
+          <TrackThumbnail path={t.path} coverUrl={t.cover_url} isV2={isV2} />
         )}
       </td>
       <td className="cell-truncate">
@@ -708,54 +779,67 @@ const TrackRow = memo(({
           }}
         >{t.artist || '—'}</div>
       </td>
-      <td style={{ textAlign: 'center' }}>
-        {t.format && (
-          design === 'studio' ? (
-            <span className={`studio-codec-badge ${
-              t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd') ? 'dsd' :
-              isHighRes ? 'flac' : ''
-            }`}>
-              {t.format.toUpperCase() === 'YOUTUBE DIRECT' ? 'STREAM' : t.format.toUpperCase()}
-            </span>
-          ) : design === 'brutalist' ? (
-            <span className="brutalist-tag">{t.format.toUpperCase()}</span>
-          ) : design === 'ambient' ? (
-            <span className="ambient-capsule-badge">{t.format.toUpperCase()}</span>
-          ) : (
-            <span 
-              className={`quality-tag ${isHighRes ? 'high-res' : ''} ${
-                isStreamTrack(t.path, t.format) || t.format.toUpperCase() === 'YOUTUBE DIRECT' ? 'web-stream' : ''
-              } ${
-                t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd') ? 'dsd-gold' : ''
-              } ${isDolbyAtmos ? 'dolby-atmos' : ''}`}
-              style={{
-                background: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
-                  ? 'linear-gradient(135deg, #FFE082, #FFB300, #FF8F00)'
-                  : undefined,
-                boxShadow: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
-                  ? '0 0 10px rgba(255, 179, 0, 0.45)'
-                  : undefined,
-                border: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
-                  ? '1px solid rgba(255, 224, 130, 0.4)'
-                  : undefined,
-                color: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
-                  ? '#0a0a0f'
-                  : undefined,
-                fontWeight: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
-                  ? 800
-                  : undefined
-              }}
-            >
-              {t.format.toUpperCase() === 'YOUTUBE DIRECT' ? 'WEB STREAM' : t.format.toUpperCase()}
-            </span>
+      <td style={{ textAlign: isV2 ? 'right' : 'center', padding: isV2 ? '0 12px' : undefined }}>
+        {isV2 ? (
+          <span style={{
+            fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+            fontSize: 11.5,
+            fontWeight: 600,
+            letterSpacing: 0.3,
+            color: isHighRes ? 'var(--cyan-ink, #22d3ee)' : 'var(--text-dim, rgba(255, 255, 255, 0.65))',
+          }}>
+            {formatCodecBitrate(t)}
+          </span>
+        ) : (
+          t.format && (
+            design === 'studio' ? (
+              <span className={`studio-codec-badge ${
+                t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd') ? 'dsd' :
+                isHighRes ? 'flac' : ''
+              }`}>
+                {t.format.toUpperCase() === 'YOUTUBE DIRECT' ? 'STREAM' : t.format.toUpperCase()}
+              </span>
+            ) : design === 'brutalist' ? (
+              <span className="brutalist-tag">{t.format.toUpperCase()}</span>
+            ) : design === 'ambient' ? (
+              <span className="ambient-capsule-badge">{t.format.toUpperCase()}</span>
+            ) : (
+              <span 
+                className={`quality-tag ${isHighRes ? 'high-res' : ''} ${
+                  isStreamTrack(t.path, t.format) || t.format.toUpperCase() === 'YOUTUBE DIRECT' ? 'web-stream' : ''
+                } ${
+                  t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd') ? 'dsd-gold' : ''
+                } ${isDolbyAtmos ? 'dolby-atmos' : ''}`}
+                style={{
+                  background: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
+                    ? 'linear-gradient(135deg, #FFE082, #FFB300, #FF8F00)'
+                    : undefined,
+                  boxShadow: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
+                    ? '0 0 10px rgba(255, 179, 0, 0.45)'
+                    : undefined,
+                  border: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
+                    ? '1px solid rgba(255, 224, 130, 0.4)'
+                    : undefined,
+                  color: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
+                    ? '#0a0a0f'
+                    : undefined,
+                  fontWeight: (t.format.toLowerCase().includes('dsf') || t.format.toLowerCase().includes('dff') || t.format.toLowerCase().includes('dsd'))
+                    ? 800
+                    : undefined
+                }}
+              >
+                {t.format.toUpperCase() === 'YOUTUBE DIRECT' ? 'WEB STREAM' : t.format.toUpperCase()}
+              </span>
+            )
           )
         )}
       </td>
-      <td style={{ textAlign: 'right', overflow: 'visible' }}>
+      <td style={{ textAlign: 'right', overflow: 'visible', padding: isV2 ? '0 12px' : undefined }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
           <span style={{ 
+            fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
             fontVariantNumeric: 'tabular-nums', 
-            fontSize: 12, 
+            fontSize: isV2 ? 12.5 : 12, 
             color: 'var(--text-dim)', 
             minWidth: 38, 
             textAlign: 'right' 
@@ -856,6 +940,7 @@ const CloudTrackRow = memo(({
       <td style={{ textAlign: 'right', overflow: 'visible' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
           <span style={{ 
+            fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
             fontVariantNumeric: 'tabular-nums', 
             fontSize: 12, 
             color: 'var(--text-dim)', 
@@ -909,7 +994,9 @@ export function LibraryView() {
     jellyfinUrl, jellyfinConnected, toggleLoveTrack, toggleDislikeTrack, cacheCloudTrack, deleteCachedTrack, cachedCloudHashes, fetchCachedCloudHashes,
     setCoverArtModalTrack, librarySearchQuery, setLibrarySearchQuery,
     libraryDesign, setLibraryDesign,
-    albumViewMode
+    albumViewMode,
+    uiVersion,
+    legacyUiMode,
   } = useStore(useShallow(s => ({
     view: s.view,
     tracks: s.tracks,
@@ -943,7 +1030,24 @@ export function LibraryView() {
     libraryDesign: s.libraryDesign,
     setLibraryDesign: s.setLibraryDesign,
     albumViewMode: s.albumViewMode,
+    uiVersion: s.uiVersion,
+    legacyUiMode: s.legacyUiMode,
   })));
+
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
+
+  const [sortField, setSortField] = useState<'index' | 'title' | 'artist' | 'quality' | 'duration'>('index');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [hoveredSortHeader, setHoveredSortHeader] = useState<string | null>(null);
+
+  const handleSort = (field: 'index' | 'title' | 'artist' | 'quality' | 'duration') => {
+    if (sortField === field) {
+      setSortOrder(o => o === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortOrder('asc');
+    }
+  };
 
   useEffect(() => {
     fetchCachedCloudHashes();
@@ -1317,7 +1421,7 @@ export function LibraryView() {
   }, [crateArtists, crateArtistSearch]);
 
   const filteredTracks = useMemo(() => {
-    return sourceTracks.filter((t: any) => {
+    const list = sourceTracks.filter((t: any) => {
       // 1. Quick Filter Chip
       if (activeFilter === 'loved' && t.loved !== 1) return false;
       if (activeFilter === 'lossless' && !isLosslessTrack(t)) return false;
@@ -1333,7 +1437,23 @@ export function LibraryView() {
       if (!debouncedSearchQuery) return true;
       return matchesSearchQuery(t, debouncedSearchQuery);
     });
-  }, [sourceTracks, activeFilter, libraryDesign, selectedCrateArtist, debouncedSearchQuery]);
+
+    if (sortField === 'index') return list;
+
+    return [...list].sort((a: any, b: any) => {
+      let cmp = 0;
+      if (sortField === 'title') {
+        cmp = (a.title || '').localeCompare(b.title || '');
+      } else if (sortField === 'artist') {
+        cmp = (a.artist || '').localeCompare(b.artist || '');
+      } else if (sortField === 'quality') {
+        cmp = (a.format || '').localeCompare(b.format || '');
+      } else if (sortField === 'duration') {
+        cmp = (a.duration || 0) - (b.duration || 0);
+      }
+      return sortOrder === 'asc' ? cmp : -cmp;
+    });
+  }, [sourceTracks, activeFilter, libraryDesign, selectedCrateArtist, debouncedSearchQuery, sortField, sortOrder]);
 
   // Multi-Select keyboard shortcuts (Ctrl+A / Esc)
   useEffect(() => {
@@ -1427,12 +1547,13 @@ export function LibraryView() {
     window.dispatchEvent(new CustomEvent('ui-toast', { detail: { message: `Loved ${selected.length} songs`, type: 'success' } }));
   };
 
-  const itemHeight = 
+  const itemHeight = isV2 ? 56 : (
     libraryDesign === 'studio' ? 38 :
     libraryDesign === 'editorial' ? 68 :
     libraryDesign === 'crate' ? 42 :
     libraryDesign === 'ambient' ? 56 :
-    libraryDesign === 'brutalist' ? 40 : 52;
+    libraryDesign === 'brutalist' ? 40 : 52
+  );
 
   const {
     visibleItems: virtualLocalTracks,
@@ -1534,6 +1655,107 @@ export function LibraryView() {
         }
       }}
     >
+      {isV2 ? (
+        <LiquidPageHeader
+          title={currentPlaylist ? currentPlaylist.name : (isLovedStreamsView ? 'Loved Streams' : (viewMode === 'albums' ? 'Albums' : 'Music Library'))}
+          subtitle={
+            viewMode === 'albums' 
+              ? `${albumCount} ${albumCount === 1 ? 'album' : 'albums'}`
+              : `${filteredTracks.length} ${filteredTracks.length === 1 ? 'track' : 'tracks'}`
+          }
+          search={!isCloudTab ? {
+            value: searchQuery,
+            onChange: (val) => {
+              setSearchQuery(val);
+              setLibrarySearchQuery(val);
+            },
+            placeholder: viewMode === 'albums' ? 'Search albums or artists...' : 'Search tracks, artists...'
+          } : undefined}
+          filterChips={!currentPlaylist && !isLovedStreamsView && viewMode === 'tracks' ? [
+            { id: 'all', label: 'All', count: countAll },
+            { id: 'loved', label: 'Loved', count: countLoved },
+            { id: 'lossless', label: 'Hi-Res Lossless', count: countLossless },
+            ...(countStreams > 0 ? [{ id: 'local' as QuickFilterType, label: 'Local Files', count: countLocal }] : []),
+            ...(countStreams > 0 ? [{ id: 'streams' as QuickFilterType, label: 'Web Streams', count: countStreams }] : []),
+          ] : undefined}
+          activeFilter={activeFilter}
+          onFilterChange={(f: any) => setActiveFilter(f)}
+          rightActions={
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {!isLovedStreamsView && !currentPlaylist && (
+                <div style={{ display: 'flex', background: 'rgba(255, 255, 255, 0.06)', padding: 3, borderRadius: 999, border: '1px solid rgba(255, 255, 255, 0.1)' }}>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('tracks')}
+                    style={{
+                      padding: '5px 14px',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      borderRadius: 999,
+                      border: 'none',
+                      background: viewMode === 'tracks' ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
+                      color: viewMode === 'tracks' ? '#ffffff' : 'var(--text-dim)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <ListMusic size={14} /> Tracks
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('albums')}
+                    style={{
+                      padding: '5px 14px',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      borderRadius: 999,
+                      border: 'none',
+                      background: viewMode === 'albums' ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
+                      color: viewMode === 'albums' ? '#ffffff' : 'var(--text-dim)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                    }}
+                  >
+                    <Disc size={14} /> Albums
+                  </button>
+                </div>
+              )}
+              {showPlayControls && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    if (sourceTracks.length > 0) {
+                      useStore.setState({ shuffle: false, queue: [] });
+                      playTrack(sourceTracks[0]);
+                      setView('nowplaying');
+                    }
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '8px 18px',
+                    borderRadius: 999,
+                    background: 'var(--dynamic-accent, #8b5cf6)',
+                    color: '#ffffff',
+                    border: 'none',
+                    fontWeight: 700,
+                    fontSize: 12.5,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Play size={13} fill="currentColor" /> Play
+                </button>
+              )}
+            </div>
+          }
+        />
+      ) : (
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 24 }}>
         <div>
           <h1 className="library-title" style={{ marginBottom: 4 }}>
@@ -1851,6 +2073,7 @@ export function LibraryView() {
           </div>
         )}
       </div>
+      )}
 
       {/* Multi-Sector Tab Selector */}
       {!currentPlaylist && !isLovedStreamsView && (subsonicConnected || jellyfinConnected) && (
@@ -1925,16 +2148,18 @@ export function LibraryView() {
       )}
 
       {viewMode === 'albums' ? (
-        <AlbumsView 
-          tracks={isCloudTab ? (activeSector === 'subsonic' ? subsonicTracks : jellyfinTracks) : (activeFilter === 'all' ? sourceTracks : filteredTracks)} 
-          searchQuery={debouncedSearchQuery} 
-          sortBy={albumSortBy} 
-          onAlbumCountChange={setAlbumCount} 
-        />
+        <Suspense fallback={<div className="view-loading" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 240 }}><Loader2 className="spin" size={24} /></div>}>
+          <AlbumsView 
+            tracks={isCloudTab ? (activeSector === 'subsonic' ? subsonicTracks : jellyfinTracks) : (activeFilter === 'all' ? sourceTracks : filteredTracks)} 
+            searchQuery={debouncedSearchQuery} 
+            sortBy={albumSortBy} 
+            onAlbumCountChange={setAlbumCount} 
+          />
+        </Suspense>
       ) : (
         <>
           {/* Quick Filter Chips Bar */}
-          {sourceTracks.length > 0 && activeSector === 'local' && viewMode === 'tracks' && (
+          {!isV2 && sourceTracks.length > 0 && activeSector === 'local' && viewMode === 'tracks' && (
             <div style={{ 
               display: 'flex', 
               alignItems: 'center', 
@@ -2082,15 +2307,82 @@ export function LibraryView() {
                       </div>
                       <div className="crate-main-pane">
                         <table className="track-table">
-                          <thead>
+                          <thead className={isV2 ? "v2-ghost-header" : undefined}>
                             <tr>
-                              <th style={{ width: 50, textAlign: 'center' }}>#</th>
+                              <th style={{ width: 50, textAlign: 'center' }}>
+                                {isV2 ? (
+                                  <input
+                                    type="checkbox"
+                                    checked={filteredTracks.length > 0 && selectedTrackPaths.length === filteredTracks.length}
+                                    onChange={(e) => {
+                                      if (e.target.checked) {
+                                        setSelectedTrackPaths(filteredTracks.map(entryKey));
+                                      } else {
+                                        setSelectedTrackPaths([]);
+                                      }
+                                    }}
+                                    aria-label="Select all tracks"
+                                    style={{ cursor: 'pointer', width: 14, height: 14 }}
+                                  />
+                                ) : '#'}
+                              </th>
                               <th style={{ width: 68, textAlign: 'center' }}></th>
                               <th style={{ width: 52 }}></th>
-                              <th style={{ width: '38%' }}>Title</th>
-                              <th style={{ width: '28%' }}>Artist</th>
+                              <th 
+                                className={`v2-th-sortable ${sortField === 'title' ? 'is-sorted' : ''}`}
+                                style={{ width: '38%', cursor: isV2 ? 'pointer' : 'default', userSelect: 'none' }}
+                                onClick={isV2 ? () => handleSort('title') : undefined}
+                                onMouseEnter={isV2 ? () => setHoveredSortHeader('title') : undefined}
+                                onMouseLeave={isV2 ? () => setHoveredSortHeader(null) : undefined}
+                              >
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <span>Title</span>
+                                  {isV2 && (
+                                    sortField === 'title' ? (
+                                      sortOrder === 'asc' ? <ArrowUp size={12} className="v2-sort-arrow active" /> : <ArrowDown size={12} className="v2-sort-arrow active" />
+                                    ) : hoveredSortHeader === 'title' ? (
+                                      <ArrowUp size={12} className="v2-sort-arrow hover-preview" style={{ opacity: 0.55 }} />
+                                    ) : null
+                                  )}
+                                </div>
+                              </th>
+                              <th 
+                                className={`v2-th-sortable ${sortField === 'artist' ? 'is-sorted' : ''}`}
+                                style={{ width: '28%', cursor: isV2 ? 'pointer' : 'default', userSelect: 'none' }}
+                                onClick={isV2 ? () => handleSort('artist') : undefined}
+                                onMouseEnter={isV2 ? () => setHoveredSortHeader('artist') : undefined}
+                                onMouseLeave={isV2 ? () => setHoveredSortHeader(null) : undefined}
+                              >
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <span>Artist</span>
+                                  {isV2 && (
+                                    sortField === 'artist' ? (
+                                      sortOrder === 'asc' ? <ArrowUp size={12} className="v2-sort-arrow active" /> : <ArrowDown size={12} className="v2-sort-arrow active" />
+                                    ) : hoveredSortHeader === 'artist' ? (
+                                      <ArrowUp size={12} className="v2-sort-arrow hover-preview" style={{ opacity: 0.55 }} />
+                                    ) : null
+                                  )}
+                                </div>
+                              </th>
                               <th style={{ width: 100, textAlign: 'center' }}>Quality</th>
-                              <th style={{ width: 140, textAlign: 'right' }}>Time</th>
+                              <th 
+                                className={`v2-th-sortable ${sortField === 'duration' ? 'is-sorted' : ''}`}
+                                style={{ width: 140, textAlign: 'right', cursor: isV2 ? 'pointer' : 'default', userSelect: 'none' }}
+                                onClick={isV2 ? () => handleSort('duration') : undefined}
+                                onMouseEnter={isV2 ? () => setHoveredSortHeader('duration') : undefined}
+                                onMouseLeave={isV2 ? () => setHoveredSortHeader(null) : undefined}
+                              >
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end', width: '100%' }}>
+                                  <span>Time</span>
+                                  {isV2 && (
+                                    sortField === 'duration' ? (
+                                      sortOrder === 'asc' ? <ArrowUp size={12} className="v2-sort-arrow active" /> : <ArrowDown size={12} className="v2-sort-arrow active" />
+                                    ) : hoveredSortHeader === 'duration' ? (
+                                      <ArrowUp size={12} className="v2-sort-arrow hover-preview" style={{ opacity: 0.55 }} />
+                                    ) : null
+                                  )}
+                                </div>
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
@@ -2126,6 +2418,9 @@ export function LibraryView() {
                                   onRowClick={handleTrackRowClick}
                                   onSelectArtist={handleSelectArtist}
                                   design={libraryDesign}
+                                  isV2={isV2}
+                                  hasMultiSelect={selectedTrackPaths.length > 0}
+                                  onToggleSelect={(e) => handleTrackRowClick(t, i, e)}
                                 />
                               );
                             })}
@@ -2136,15 +2431,82 @@ export function LibraryView() {
                     </div>
                   ) : (
                     <table className="track-table">
-                      <thead>
+                      <thead className={isV2 ? "v2-ghost-header" : undefined}>
                         <tr>
-                          <th style={{ width: 50, textAlign: 'center' }}>#</th>
+                          <th style={{ width: 50, textAlign: 'center' }}>
+                            {isV2 ? (
+                              <input
+                                type="checkbox"
+                                checked={filteredTracks.length > 0 && selectedTrackPaths.length === filteredTracks.length}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedTrackPaths(filteredTracks.map(entryKey));
+                                  } else {
+                                    setSelectedTrackPaths([]);
+                                  }
+                                }}
+                                aria-label="Select all tracks"
+                                style={{ cursor: 'pointer', width: 14, height: 14 }}
+                              />
+                            ) : '#'}
+                          </th>
                           <th style={{ width: 68, textAlign: 'center' }}></th>
                           <th style={{ width: 52 }}></th>
-                          <th style={{ width: '38%' }}>Title</th>
-                          <th style={{ width: '28%' }}>Artist</th>
+                          <th 
+                            className={`v2-th-sortable ${sortField === 'title' ? 'is-sorted' : ''}`}
+                            style={{ width: '38%', cursor: isV2 ? 'pointer' : 'default', userSelect: 'none' }}
+                            onClick={isV2 ? () => handleSort('title') : undefined}
+                            onMouseEnter={isV2 ? () => setHoveredSortHeader('title') : undefined}
+                            onMouseLeave={isV2 ? () => setHoveredSortHeader(null) : undefined}
+                          >
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <span>Title</span>
+                              {isV2 && (
+                                sortField === 'title' ? (
+                                  sortOrder === 'asc' ? <ArrowUp size={12} className="v2-sort-arrow active" /> : <ArrowDown size={12} className="v2-sort-arrow active" />
+                                ) : hoveredSortHeader === 'title' ? (
+                                  <ArrowUp size={12} className="v2-sort-arrow hover-preview" style={{ opacity: 0.55 }} />
+                                ) : null
+                              )}
+                            </div>
+                          </th>
+                          <th 
+                            className={`v2-th-sortable ${sortField === 'artist' ? 'is-sorted' : ''}`}
+                            style={{ width: '28%', cursor: isV2 ? 'pointer' : 'default', userSelect: 'none' }}
+                            onClick={isV2 ? () => handleSort('artist') : undefined}
+                            onMouseEnter={isV2 ? () => setHoveredSortHeader('artist') : undefined}
+                            onMouseLeave={isV2 ? () => setHoveredSortHeader(null) : undefined}
+                          >
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <span>Artist</span>
+                              {isV2 && (
+                                sortField === 'artist' ? (
+                                  sortOrder === 'asc' ? <ArrowUp size={12} className="v2-sort-arrow active" /> : <ArrowDown size={12} className="v2-sort-arrow active" />
+                                ) : hoveredSortHeader === 'artist' ? (
+                                  <ArrowUp size={12} className="v2-sort-arrow hover-preview" style={{ opacity: 0.55 }} />
+                                ) : null
+                              )}
+                            </div>
+                          </th>
                           <th style={{ width: 100, textAlign: 'center' }}>Quality</th>
-                          <th style={{ width: 140, textAlign: 'right' }}>Time</th>
+                          <th 
+                            className={`v2-th-sortable ${sortField === 'duration' ? 'is-sorted' : ''}`}
+                            style={{ width: 140, textAlign: 'right', cursor: isV2 ? 'pointer' : 'default', userSelect: 'none' }}
+                            onClick={isV2 ? () => handleSort('duration') : undefined}
+                            onMouseEnter={isV2 ? () => setHoveredSortHeader('duration') : undefined}
+                            onMouseLeave={isV2 ? () => setHoveredSortHeader(null) : undefined}
+                          >
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end', width: '100%' }}>
+                              <span>Time</span>
+                              {isV2 && (
+                                sortField === 'duration' ? (
+                                  sortOrder === 'asc' ? <ArrowUp size={12} className="v2-sort-arrow active" /> : <ArrowDown size={12} className="v2-sort-arrow active" />
+                                ) : hoveredSortHeader === 'duration' ? (
+                                  <ArrowUp size={12} className="v2-sort-arrow hover-preview" style={{ opacity: 0.55 }} />
+                                ) : null
+                              )}
+                            </div>
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2180,6 +2542,9 @@ export function LibraryView() {
                               onRowClick={handleTrackRowClick}
                               onSelectArtist={handleSelectArtist}
                               design={libraryDesign}
+                              isV2={isV2}
+                              hasMultiSelect={selectedTrackPaths.length > 0}
+                              onToggleSelect={(e) => handleTrackRowClick(t, i, e)}
                             />
                           );
                         })}

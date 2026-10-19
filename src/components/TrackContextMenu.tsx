@@ -1,5 +1,6 @@
 import { useEffect, useState, memo } from 'react';
 import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
 import {
   ListPlus,
   Plus,
@@ -48,6 +49,10 @@ export const TrackContextMenu = memo(function TrackContextMenu({
   reorderPlaylistTracks,
   removeFromPlaylist,
 }: TrackContextMenuProps) {
+  const uiVersion = useStore(s => s.uiVersion);
+  const legacyUiMode = useStore(s => s.legacyUiMode);
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
+
   const [sourceModalOpen, setSourceModalOpen] = useState(false);
   const [isMatching, setIsMatching] = useState(false);
   const [savingInterest, setSavingInterest] = useState(false);
@@ -136,7 +141,21 @@ export const TrackContextMenu = memo(function TrackContextMenu({
           onClose();
         }}
       />
-      <div className="track-action-menu" role="dialog" aria-label="Track actions" style={menuStyle} onClick={(e) => e.stopPropagation()}>
+      <motion.div
+        className={`track-action-menu${isV2 ? ' v2-liquid-glass' : ''}`}
+        role="dialog"
+        aria-label="Track actions"
+        style={{
+          ...menuStyle,
+          borderRadius: isV2 ? 20 : undefined,
+          border: isV2 ? 'none' : undefined,
+        }}
+        initial={{ opacity: 0, scale: isV2 ? 0.96 : 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: isV2 ? 0.96 : 0.98 }}
+        transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Play Next */}
         <button
           autoFocus
@@ -440,7 +459,7 @@ export const TrackContextMenu = memo(function TrackContextMenu({
             </button>
           </>
         )}
-      </div>
+      </motion.div>
     </>,
     document.body
   );

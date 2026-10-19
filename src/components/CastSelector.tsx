@@ -22,6 +22,8 @@ export function CastSelector() {
     discoverUpnpDevices,
     connectUpnpDevice,
     disconnectUpnpDevice,
+    uiVersion,
+    legacyUiMode,
   } = useStore(useShallow(s => ({
     chromecast_devices: s.chromecast_devices,
     chromecast_active_device: s.chromecast_active_device,
@@ -37,7 +39,11 @@ export function CastSelector() {
     discoverUpnpDevices: s.discoverUpnpDevices,
     connectUpnpDevice: s.connectUpnpDevice,
     disconnectUpnpDevice: s.disconnectUpnpDevice,
+    uiVersion: s.uiVersion,
+    legacyUiMode: s.legacyUiMode,
   })));
+
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
 
   const [remoteUrl, setRemoteUrl] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -122,21 +128,22 @@ export function CastSelector() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 15, scale: 0.95 }}
+            className={`cast-selector-dropdown${isV2 ? ' v2-liquid-glass' : ''}`}
+            initial={{ opacity: 0, y: isV2 ? 10 : 15, scale: isV2 ? 0.96 : 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 15, scale: 0.95 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            exit={{ opacity: 0, y: isV2 ? 10 : 15, scale: isV2 ? 0.96 : 0.95 }}
+            transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
             style={{
               position: 'absolute',
               bottom: 'calc(100% + 12px)',
               right: 0,
               width: 360,
-              background: 'rgba(20, 20, 30, 0.92)',
-              backdropFilter: 'blur(28px)',
-              border: '1px solid var(--glass-border)',
-              borderRadius: 16,
+              background: isV2 ? undefined : 'rgba(20, 20, 30, 0.92)',
+              backdropFilter: isV2 ? undefined : 'blur(28px)',
+              border: isV2 ? 'none' : '1px solid var(--glass-border)',
+              borderRadius: isV2 ? 20 : 16,
               padding: 16,
-              boxShadow: '0 16px 40px rgba(0, 0, 0, 0.5)',
+              boxShadow: isV2 ? undefined : '0 16px 40px rgba(0, 0, 0, 0.5)',
               zIndex: 1000,
               color: 'white',
               display: 'flex',
@@ -239,7 +246,7 @@ export function CastSelector() {
               }}
             >
               {/* DLNA / UPnP Devices */}
-              {(activeCastTab === 'all' || activeCastTab === 'dlna') && upnp_devices.map((device) => {
+              {(activeCastTab === 'all' || activeCastTab === 'dlna') && (upnp_devices || []).map((device) => {
                 const isActive = upnp_connected && upnp_active_device === device.id;
                 return (
                   <div
@@ -283,7 +290,7 @@ export function CastSelector() {
               })}
 
               {/* Google Cast Devices */}
-              {(activeCastTab === 'all' || activeCastTab === 'google') && chromecast_devices.map((device) => {
+              {(activeCastTab === 'all' || activeCastTab === 'google') && (chromecast_devices || []).map((device) => {
                 const isActive = chromecast_connected && chromecast_active_device === device.ip;
                 return (
                   <div
@@ -327,7 +334,7 @@ export function CastSelector() {
               })}
 
               {/* Empty State */}
-              {upnp_devices.length === 0 && chromecast_devices.length === 0 && (
+              {(!upnp_devices || upnp_devices.length === 0) && (!chromecast_devices || chromecast_devices.length === 0) && (
                 <div style={{ textAlign: 'center', padding: '20px 0', color: 'var(--text-dim)', fontSize: 12 }}>
                   {isScanningAny ? (
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>

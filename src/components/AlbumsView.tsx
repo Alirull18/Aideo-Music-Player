@@ -17,6 +17,7 @@ import { AlbumThumbnail } from './AlbumThumbnail';
 import { parseSearchQuery, foldSearchText, simplifyPunctuation } from '../utils/searchParser';
 import { AlbumViewMode, Track } from '../store/types';
 import { TrackContextMenu } from './TrackContextMenu';
+import { LiquidPageHeader } from './common/LiquidPageHeader';
 
 export const ALBUM_VIEW_MODES: { id: AlbumViewMode; label: string; icon: React.ReactNode; desc: string }[] = [
   { id: 'classic', label: 'Grid', icon: <LayoutGrid size={14} />, desc: 'Album artwork grid' },
@@ -350,6 +351,7 @@ interface CardCommonProps {
   setEditArtist: (artist: string) => void;
   handleDeleteAlbum: (album: AlbumGroup) => void;
   setSelectedArtist: (artist: string) => void;
+  isV2?: boolean;
 }
 
 const ClassicAlbumCard = memo(function ClassicAlbumCard({
@@ -370,17 +372,18 @@ const ClassicAlbumCard = memo(function ClassicAlbumCard({
   setEditArtist,
   handleDeleteAlbum,
   setSelectedArtist,
+  isV2,
 }: CardCommonProps) {
   const isLossless = isLosslessTrack(album.sampleTrack);
   const formatText = isHiResTrack(album.sampleTrack) && isLossless ? 'HI-RES' : isLossless ? 'LOSSLESS' : (album.sampleTrack?.format || 'Unknown');
 
   return (
     <div
-      className="album-card album-card-classic"
+      className={`album-card album-card-classic${isV2 ? ' v2-album-card' : ''}`}
       onClick={() => setSelectedAlbum(album)}
       style={{ zIndex: menuOpenFor === album.id ? 1000 : 1 }}
     >
-      <div className="classic-card-art-wrap">
+      <div className={`classic-card-art-wrap${isV2 ? ' v2-album-card-art' : ''}`}>
         <AlbumThumbnail sampleTrack={album.sampleTrack} title={album.title} loading="lazy" decoding="async" />
 
         {/* Loved Heart Toggle Button on Top-Left */}
@@ -1262,7 +1265,7 @@ export function AlbumsView({
 
   const { 
     playTrack, addToQueue, playNextInQueue, playlists, addToPlaylist,
-    setCoverArtModalTrack, currentTrack
+    setCoverArtModalTrack, currentTrack, uiVersion, legacyUiMode,
   } = useStore(useShallow(s => ({
     playTrack: s.playTrack,
     addToQueue: s.addToQueue,
@@ -1271,9 +1274,16 @@ export function AlbumsView({
     addToPlaylist: s.addToPlaylist,
     setCoverArtModalTrack: s.setCoverArtModalTrack,
     currentTrack: s.currentTrack,
+    uiVersion: s.uiVersion,
+    legacyUiMode: s.legacyUiMode,
   })));
   const playbackStatus = useStore(s => (s.playback as any)?.status || (s as any).playbackStatus);
   const isPlaying = playbackStatus === 'Playing';
+
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
+  const isStandalone = !customTracks;
+  const [internalSearchQuery, setInternalSearchQuery] = useState('');
+  const effectiveSearch = searchQuery || internalSearchQuery;
 
   const [selectedAlbum, setSelectedAlbum] = useState<AlbumGroup | null>(null);
   const [trackMenu, setTrackMenu] = useState<{ track: Track; anchor: { x: number; y: number } } | null>(null);
@@ -1396,9 +1406,9 @@ export function AlbumsView({
     return albumGroups
       .filter((a) => {
         if (filterLovedOnly && !lovedAlbumKeys.includes(a.id)) return false;
-        if (!searchQuery) return true;
+        if (!effectiveSearch) return true;
 
-        const criteria = parseSearchQuery(searchQuery);
+        const criteria = parseSearchQuery(effectiveSearch);
         const foldedTitle = foldSearchText(a.title);
         const foldedArtist = foldSearchText(a.artist);
         const simpleTitle = simplifyPunctuation(foldedTitle);
@@ -1449,7 +1459,7 @@ export function AlbumsView({
         }
         return 0;
       });
-  }, [albumGroups, searchQuery, sortBy, filterLovedOnly, lovedAlbumKeys]);
+  }, [albumGroups, effectiveSearch, sortBy, filterLovedOnly, lovedAlbumKeys]);
 
   // Featured Album & Curations for Editorial Magazine
   const featuredAlbum = useMemo(() => {
@@ -1557,9 +1567,9 @@ export function AlbumsView({
     }
   }, [filteredAlbums.length]);
 
-  const columns = Math.max(1, Math.floor((containerWidth + 24) / 224));
-  const cardWidth = Math.max(160, (containerWidth - (columns - 1) * 24) / columns);
-  const estimatedRowHeight = Math.round(cardWidth + 104);
+  const columns = isV2 ? Math.max(1, Math.floor((containerWidth + 22) / 197)) : Math.max(1, Math.floor((containerWidth + 24) / 224));
+  const cardWidth = isV2 ? Math.max(175, (containerWidth - (columns - 1) * 22) / columns) : Math.max(160, (containerWidth - (columns - 1) * 24) / columns);
+  const estimatedRowHeight = Math.round(cardWidth + (isV2 ? 80 : 104));
 
   const rows = useMemo(() => {
     const chunks: AlbumGroup[][] = [];
@@ -1695,73 +1705,93 @@ export function AlbumsView({
     }}>
       {trackMenu && <TrackContextMenu track={trackMenu.track} anchor={trackMenu.anchor} onClose={() => setTrackMenu(null)} />}
       
+      {isV2 && isStandalone && (
+        <LiquidPageHeader
+          title="Albums"
+          subtitle={`${filteredAlbums.length} ${filteredAlbums.length === 1 ? 'album' : 'albums'}`}
+          search={{
+            value: internalSearchQuery,
+            onChange: setInternalSearchQuery,
+            placeholder: 'Search albums or artists...',
+          }}
+          filterChips={[
+            { id: 'all', label: 'All Albums', count: albumGroups.length },
+            { id: 'loved', label: 'Loved Albums', count: lovedAlbumKeys.length },
+          ]}
+          activeFilter={filterLovedOnly ? 'loved' : 'all'}
+          onFilterChange={(f) => setFilterLovedOnly(f === 'loved')}
+        />
+      )}
+
       {/* Header Segmented Toggle: [ Classic Wall | Audiophile Vault | Editorial Magazine ] */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div className="album-view-mode-toggle">
-            {ALBUM_VIEW_MODES.map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                className={`album-view-mode-btn ${effectiveViewMode === mode.id ? 'active' : ''}`}
-                onClick={() => handleViewModeChange(mode.id)}
-                title={mode.desc}
-              >
-                {mode.icon}
-                <span>{mode.label}</span>
-              </button>
-            ))}
+      {(!isV2 || !isStandalone || Boolean(customAlbumViewMode)) && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 24 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div className="album-view-mode-toggle">
+              {ALBUM_VIEW_MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  className={`album-view-mode-btn ${effectiveViewMode === mode.id ? 'active' : ''}`}
+                  onClick={() => handleViewModeChange(mode.id)}
+                  title={mode.desc}
+                >
+                  {mode.icon}
+                  <span>{mode.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFilterLovedOnly(false)}
+              style={{
+                padding: '6px 14px',
+                fontSize: 12,
+                fontWeight: 600,
+                borderRadius: 16,
+                border: 'none',
+                background: !filterLovedOnly ? 'rgba(var(--accent-rgb), 0.15)' : 'transparent',
+                color: !filterLovedOnly ? 'var(--accent)' : 'var(--text-dim)',
+                cursor: 'pointer',
+                transition: 'background 0.2s, color 0.2s',
+              }}
+            >
+              All Albums ({albumGroups.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterLovedOnly(true)}
+              style={{
+                padding: '6px 14px',
+                fontSize: 12,
+                fontWeight: 600,
+                borderRadius: 16,
+                border: 'none',
+                background: filterLovedOnly ? 'rgba(239, 68, 68, 0.2)' : 'transparent',
+                color: filterLovedOnly ? '#ef4444' : 'var(--text-dim)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                transition: 'background 0.2s, color 0.2s',
+              }}
+            >
+              <Heart size={13} fill={filterLovedOnly ? '#ef4444' : 'none'} color={filterLovedOnly ? '#ef4444' : 'var(--text-dim)'} />
+              Loved Albums ({lovedAlbumKeys.length})
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setFilterLovedOnly(false)}
-            style={{
-              padding: '6px 14px',
-              fontSize: 12,
-              fontWeight: 600,
-              borderRadius: 16,
-              border: 'none',
-              background: !filterLovedOnly ? 'rgba(var(--accent-rgb), 0.15)' : 'transparent',
-              color: !filterLovedOnly ? 'var(--accent)' : 'var(--text-dim)',
-              cursor: 'pointer',
-              transition: 'background 0.2s, color 0.2s',
-            }}
-          >
-            All Albums ({albumGroups.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterLovedOnly(true)}
-            style={{
-              padding: '6px 14px',
-              fontSize: 12,
-              fontWeight: 600,
-              borderRadius: 16,
-              border: 'none',
-              background: filterLovedOnly ? 'rgba(239, 68, 68, 0.2)' : 'transparent',
-              color: filterLovedOnly ? '#ef4444' : 'var(--text-dim)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              transition: 'background 0.2s, color 0.2s',
-            }}
-          >
-            <Heart size={13} fill={filterLovedOnly ? '#ef4444' : 'none'} color={filterLovedOnly ? '#ef4444' : 'var(--text-dim)'} />
-            Loved Albums ({lovedAlbumKeys.length})
-          </button>
         </div>
-      </div>
+      )}
 
-      {/* Main Albums Content across 3 Distinct Experiences */}
+      {/* Main Albums Content across Distinct Experiences */}
       {filteredAlbums.length === 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 260, gap: 16, color: 'var(--text-dim)' }}>
           <Disc size={48} style={{ opacity: 0.3 }} />
           <span>
             {filterLovedOnly
               ? 'No loved albums bookmarked yet. Click the Heart icon on any album card to love it.'
-              : (searchQuery ? `No albums found matching "${searchQuery}"` : 'No albums found in your library.')}
+              : (effectiveSearch ? `No albums found matching "${effectiveSearch}"` : 'No albums found in your library.')}
           </span>
         </div>
       ) : effectiveViewMode === 'compact' ? (
@@ -1955,12 +1985,12 @@ export function AlbumsView({
             return (
               <div
                 key={`row-${actualRowIdx}`}
-                className="album-virtual-row"
+                className={isV2 ? "album-virtual-row v2-album-grid" : "album-virtual-row"}
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-                  gap: 24,
-                  marginBottom: 24,
+                  gridTemplateColumns: isV2 ? `repeat(${columns}, minmax(175px, 1fr))` : `repeat(${columns}, minmax(0, 1fr))`,
+                  gap: isV2 ? 22 : 24,
+                  marginBottom: isV2 ? 22 : 24,
                 }}
               >
                 {row.map((album) => {
@@ -1985,6 +2015,7 @@ export function AlbumsView({
                       setEditArtist={setEditArtist}
                       handleDeleteAlbum={handleDeleteAlbum}
                       setSelectedArtist={setSelectedArtist}
+                      isV2={isV2}
                     />
                   );
                 })}
@@ -2012,20 +2043,37 @@ export function AlbumsView({
               position: 'fixed',
               inset: 0,
               zIndex: 9999,
-              background: 'rgba(0, 0, 0, 0.75)',
-              backdropFilter: 'blur(16px)',
+              background: isV2 ? 'rgba(0, 0, 0, 0.45)' : 'rgba(0, 0, 0, 0.75)',
+              backdropFilter: isV2 ? 'blur(8px)' : 'blur(16px)',
+              WebkitBackdropFilter: isV2 ? 'blur(8px)' : 'blur(16px)',
               display: 'flex',
-              justifyContent: 'flex-end',
+              justifyContent: isV2 ? 'center' : 'flex-end',
+              alignItems: isV2 ? 'flex-end' : 'stretch',
             }}
           >
             <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              initial={isV2 ? { y: '100%', opacity: 0 } : { x: '100%' }}
+              animate={isV2 ? { y: 0, opacity: 1 } : { x: 0 }}
+              exit={isV2 ? { y: '100%', opacity: 0 } : { x: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 220 }}
               onClick={(e) => e.stopPropagation()}
-              className="gatefold-drawer"
-              style={{
+              className={`gatefold-drawer${isV2 ? ' v2-liquid-glass' : ''}`}
+              style={isV2 ? {
+                width: '100%',
+                maxWidth: 960,
+                maxHeight: '85vh',
+                borderTopLeftRadius: 24,
+                borderTopRightRadius: 24,
+                borderBottomLeftRadius: 0,
+                borderBottomRightRadius: 0,
+                background: 'rgba(15, 23, 42, 0.88)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                borderBottom: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                boxShadow: '0 -16px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
+                overflow: 'hidden',
+              } : {
                 width: '100%',
                 maxWidth: 640,
                 height: '100%',
@@ -2089,6 +2137,22 @@ export function AlbumsView({
                     }}>
                       Album details
                     </span>
+                    {(isLosslessTrack(selectedAlbum.sampleTrack) || selectedAlbum.sampleTrack?.format) && (
+                      <span style={{
+                        fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+                        fontSize: 10,
+                        fontWeight: 700,
+                        letterSpacing: 0.6,
+                        textTransform: 'uppercase',
+                        padding: '2px 8px',
+                        borderRadius: 6,
+                        background: 'rgba(255, 255, 255, 0.1)',
+                        border: '1px solid rgba(255, 255, 255, 0.16)',
+                        color: 'var(--cyan-ink, #22d3ee)',
+                      }}>
+                        {selectedAlbum.sampleTrack?.format || 'HI-RES'}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={(e) => toggleLoveAlbum(selectedAlbum.id, e)}

@@ -277,6 +277,7 @@ export function DesktopLyricBar() {
   return (
     <div 
       id="desktop-lyric-bar-root"
+      className="desktop-lyric-bar-root v2-liquid-glass v2-desktop-lyric-bar"
       onMouseDown={handleMouseDown}
       onMouseEnter={() => !isLocked && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -295,7 +296,9 @@ export function DesktopLyricBar() {
         WebkitBackdropFilter: isLocked ? 'none' : 'blur(20px)',
         border: isLocked ? 'none' : '1px solid rgba(255, 255, 255, 0.1)',
         borderRadius: 14,
-        boxShadow: isLocked ? 'none' : '0 12px 36px rgba(0, 0, 0, 0.5)',
+        boxShadow: isLocked 
+          ? 'none' 
+          : 'inset 0 1px 0.5px rgba(255, 255, 255, 0.22), inset 0 -1px 0.5px rgba(255, 255, 255, 0.05), 0 12px 36px rgba(0, 0, 0, 0.5)',
         userSelect: 'none',
         position: 'relative',
         transition: 'background 0.2s ease, border-color 0.2s ease',
@@ -485,11 +488,13 @@ export function DesktopLyricBar() {
       {isHovered && !isLocked && (
         <div 
           data-no-drag
+          className="v2-hover-fade-controls"
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 16,
             marginTop: 6,
+            transition: 'opacity 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1)',
           }}
         >
           <button

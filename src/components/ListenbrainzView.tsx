@@ -13,7 +13,9 @@ export function ListenbrainzView() {
     listenbrainzRecs, 
     listenbrainzListenCount,
     fetchListenbrainzDashboard,
-    setView
+    setView,
+    uiVersion,
+    legacyUiMode,
   } = useStore(useShallow(s => ({
     listenbrainzToken: s.listenbrainzToken,
     listenbrainzUsername: s.listenbrainzUsername,
@@ -22,8 +24,11 @@ export function ListenbrainzView() {
     listenbrainzListenCount: s.listenbrainzListenCount,
     fetchListenbrainzDashboard: s.fetchListenbrainzDashboard,
     setView: s.setView,
+    uiVersion: s.uiVersion,
+    legacyUiMode: s.legacyUiMode,
   })));
   
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'recent' | 'recs'>('recent');
 
@@ -149,14 +154,14 @@ export function ListenbrainzView() {
 
       {/* User Connection Banner */}
       <motion.div 
-        className="lfm-user-card"
+        className={`lfm-user-card${isV2 ? ' v2-surface-card v2-bento-hero' : ''}`}
         initial={{ opacity: 0, y: 15 }}
         animate={{ opacity: 1, y: 0 }}
         style={{ 
-          background: 'var(--glass)', 
-          border: '1px solid var(--glass-border)',
-          borderRadius: 14, 
-          padding: '24px 28px',
+          background: isV2 ? undefined : 'var(--glass)', 
+          border: isV2 ? 'none' : '1px solid var(--glass-border)',
+          borderRadius: isV2 ? 20 : 14, 
+          padding: isV2 ? '20px' : '24px 28px',
           display: 'flex',
           alignItems: 'center',
           gap: 20
@@ -173,24 +178,24 @@ export function ListenbrainzView() {
           height: 56,
           flexShrink: 0
         }}>
-          <Users size={28} style={{ color: '#ff9e59' }} />
+          <Users size={28} style={{ color: 'var(--art-primary, #ff9e59)' }} />
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2 style={{ fontSize: 22, margin: 0, fontWeight: 700, color: 'white' }}>{listenbrainzUsername}</h2>
-            <span style={{ fontSize: 9, fontWeight: 800, padding: '3px 8px', borderRadius: 12, background: 'rgba(235, 116, 59, 0.12)', color: '#ff9e59', border: '1px solid rgba(235, 116, 59, 0.2)' }}>
+            <span style={{ fontSize: 9, fontWeight: 800, padding: '3px 8px', borderRadius: 12, background: 'rgba(235, 116, 59, 0.12)', color: 'var(--art-primary, #ff9e59)', border: '1px solid rgba(235, 116, 59, 0.2)' }}>
               CONNECTED
             </span>
           </div>
           <div className="lfm-stats-grid" style={{ marginTop: 12, display: 'flex', gap: 24 }}>
-            <div className="stat-card" style={{ background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span className="stat-value" style={{ fontSize: 18, fontWeight: 800, color: 'white' }}>
+            <div className={`stat-card${isV2 ? ' v2-surface-card' : ''}`} style={{ background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span className={`stat-value${isV2 ? ' v2-stat-mono' : ''}`} style={{ fontSize: 18, fontWeight: 800, color: 'white' }}>
                 {listenbrainzListenCount !== null ? listenbrainzListenCount.toLocaleString() : '...'}
               </span>
               <span className="stat-label" style={{ fontSize: 11, color: 'var(--text-dim)' }}>Total Scrobbles</span>
             </div>
-            <div className="stat-card" style={{ background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span className="stat-value" style={{ fontSize: 18, fontWeight: 800, color: 'white' }}>
+            <div className={`stat-card${isV2 ? ' v2-surface-card' : ''}`} style={{ background: 'transparent', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <span className={`stat-value${isV2 ? ' v2-stat-mono' : ''}`} style={{ fontSize: 18, fontWeight: 800, color: 'white' }}>
                 {recsArray.length}
               </span>
               <span className="stat-label" style={{ fontSize: 11, color: 'var(--text-dim)' }}>Recommendations Available</span>

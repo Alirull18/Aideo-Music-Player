@@ -58,6 +58,7 @@ describe('Library Design Archetypes Suite', () => {
     }));
 
     const archetypeHeights: Record<LibraryDesign, number> = {
+      liquid: 52,
       classic: 52,
       studio: 38,
       editorial: 68,

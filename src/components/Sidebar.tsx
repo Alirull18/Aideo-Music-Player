@@ -25,7 +25,9 @@ export function Sidebar() {
     toggleSidebarCollapsed,
     smartPlaylists,
     deleteSmartPlaylist,
-    sidebarNavItems
+    sidebarNavItems,
+    appThemeStyle,
+    uiVersion,
   } = useStore(useShallow(s => ({
     view: s.view,
     setView: s.setView,
@@ -45,10 +47,12 @@ export function Sidebar() {
     smartPlaylists: s.smartPlaylists || [],
     deleteSmartPlaylist: s.deleteSmartPlaylist,
     sidebarNavItems: s.sidebarNavItems || [],
+    appThemeStyle: s.appThemeStyle,
+    uiVersion: s.uiVersion,
   })));
 
   useEffect(() => {
-    if (appMode === 'local' && (view === 'loved_streams' || view === 'charts')) {
+    if (appMode === 'local' && view === 'loved_streams') {
       setView('library');
     }
   }, [appMode, view, setView]);
@@ -135,9 +139,10 @@ export function Sidebar() {
     }
   };
 
+  const isV2 = uiVersion === 'v2';
   return (
-    <aside className="app-sidebar">
-      <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: sidebarCollapsed ? 'center' : 'space-between', padding: sidebarCollapsed ? '0' : '0 10px', marginBottom: 36, width: '100%' }}>
+    <aside className={`app-sidebar ${isV2 ? 'v2-liquid-glass' : (appThemeStyle === 'liquid_glass' ? 'liquid-glass' : '')}`}>
+      <div className="sidebar-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: sidebarCollapsed ? 'center' : 'space-between', padding: sidebarCollapsed ? '0' : '0 6px', marginBottom: 24, width: '100%' }}>
         {!sidebarCollapsed && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span className="sidebar-logo-name">Aideo</span>

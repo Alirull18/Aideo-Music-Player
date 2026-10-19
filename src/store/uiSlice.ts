@@ -1,5 +1,5 @@
 import { StateCreator } from 'zustand';
-import { PlayerState, LEGACY_AIDEO_PAGE_DESIGNS, SidebarNavItemConfig, SidebarNavItemId, VisualizerMode, VisualizerDecayRate, CanvasMode, CanvasResult, LibraryDesign, AlbumViewMode } from './types';
+import { PlayerState, LEGACY_AIDEO_PAGE_DESIGNS, SidebarNavItemConfig, SidebarNavItemId, VisualizerMode, VisualizerDecayRate, CanvasMode, CanvasResult, LibraryDesign, AlbumViewMode, AideoPageDesign, TheaterModeDesign, PlayerBarDesign } from './types';
 import { invoke } from '@tauri-apps/api/core';
 import { safeGetStorage, safeSetStorage } from '../utils/storage';
 import { cancelSourcePlayback } from './sourcePlayback';
@@ -212,20 +212,52 @@ export const createUISlice: StateCreator<PlayerState, [], [], any> = (set, get) 
   sleepTimer: { duration: 0, remaining: 0, active: false },
   colorScheme: (safeGetStorage('aideo-color-scheme') as 'dark' | 'light' | 'system') || 'dark',
   albumArtFit: (safeGetStorage('aideo-album-art-fit') as 'cover' | 'contain') || 'contain',
-  playerBarDesign: (safeGetStorage('aideo-playerbar-design') as any) || 'classic',
+  appThemeStyle: (safeGetStorage('aideo-app-theme-style') as 'legacy' | 'liquid_glass') || 'legacy',
+  uiVersion: (() => {
+    const stored = safeGetStorage('aideo-ui-version');
+    if (stored === 'v1-legacy' || stored === 'v2') return stored;
+    return safeGetStorage('aideo-legacy-ui-mode') === 'true' ? 'v1-legacy' : 'v2';
+  })(),
+  legacyUiMode: (() => {
+    const v = safeGetStorage('aideo-ui-version');
+    if (v === 'v1-legacy') return true;
+    if (v === 'v2') return false;
+    return safeGetStorage('aideo-legacy-ui-mode') === 'true';
+  })(),
+  playerBarDesign: (() => {
+    const v = safeGetStorage('aideo-ui-version');
+    const isLegacy = v === 'v1-legacy' || (v !== 'v2' && safeGetStorage('aideo-legacy-ui-mode') === 'true');
+    const stored = safeGetStorage('aideo-playerbar-design') as any;
+    if (!stored) return isLegacy ? 'classic' : 'liquid';
+    return stored;
+  })(),
   aideoPageDesign: (() => {
     const stored = safeGetStorage('aideo-page-design') as string | null;
-    if (!stored) return 'classic' as const;
+    const v = safeGetStorage('aideo-ui-version');
+    const isLegacy = v === 'v1-legacy' || (v !== 'v2' && safeGetStorage('aideo-legacy-ui-mode') === 'true');
+    if (!stored) return isLegacy ? ('classic' as const) : ('liquid' as const);
     return LEGACY_AIDEO_PAGE_DESIGNS.includes(stored as any) ? 'classic' as const : stored;
   })(),
-  libraryDesign: (safeGetStorage('aideo-library-design') as LibraryDesign) || 'classic',
+  libraryDesign: (() => {
+    const v = safeGetStorage('aideo-ui-version');
+    const isLegacy = v === 'v1-legacy' || (v !== 'v2' && safeGetStorage('aideo-legacy-ui-mode') === 'true');
+    const stored = safeGetStorage('aideo-library-design') as LibraryDesign | null;
+    if (!stored) return isLegacy ? 'classic' : 'liquid';
+    return stored;
+  })(),
   albumViewMode: (() => {
     const stored = safeGetStorage('aideo-album-view-mode');
     if (stored === 'audiophile') return 'compact';
     return (stored as AlbumViewMode) || 'classic';
   })(),
   playerBarTransparent: safeGetStorage('aideo-playerbar-transparent') === 'true',
-  theaterModeDesign: (safeGetStorage('aideo-theater-design') as any) || (safeGetStorage('aideo-fullscreen-layout') as any) || 'stage',
+  theaterModeDesign: (() => {
+    const v = safeGetStorage('aideo-ui-version');
+    const isLegacy = v === 'v1-legacy' || (v !== 'v2' && safeGetStorage('aideo-legacy-ui-mode') === 'true');
+    const stored = (safeGetStorage('aideo-theater-design') || safeGetStorage('aideo-fullscreen-layout')) as any;
+    if (!stored) return isLegacy ? 'stage' : 'liquid';
+    return stored;
+  })(),
   theaterHudStyle: (safeGetStorage('aideo-theater-hud-style') as any) || 'capsule',
   canvasEnabled: safeGetStorage('aideo-canvas-enabled') !== 'false',
   canvasMode: (safeGetStorage('aideo-canvas-mode') as CanvasMode) || 'both',
@@ -586,18 +618,81 @@ export const createUISlice: StateCreator<PlayerState, [], [], any> = (set, get) 
     set({ albumArtFit: fit });
   },
 
+  setAppThemeStyle: (style: 'legacy' | 'liquid_glass') => {
+    safeSetStorage('aideo-app-theme-style', style);
+    set({ appThemeStyle: style });
+  },
+
+  setLegacyUiMode: (enabled: boolean) => {
+    safeSetStorage('aideo-legacy-ui-mode', String(enabled));
+    safeSetStorage('aideo-ui-version', enabled ? 'v1-legacy' : 'v2');
+    if (!enabled) {
+      const cur = get();
+      if (cur.aideoPageDesign && cur.aideoPageDesign !== 'liquid') safeSetStorage('aideo-last-legacy-page-design', cur.aideoPageDesign);
+      if (cur.theaterModeDesign && cur.theaterModeDesign !== 'liquid') safeSetStorage('aideo-last-legacy-theater-design', cur.theaterModeDesign);
+      if (cur.playerBarDesign && cur.playerBarDesign !== 'liquid') safeSetStorage('aideo-last-legacy-playerbar-design', cur.playerBarDesign);
+      if (cur.libraryDesign && cur.libraryDesign !== 'liquid') safeSetStorage('aideo-last-legacy-library-design', cur.libraryDesign);
+
+      safeSetStorage('aideo-page-design', 'liquid');
+      safeSetStorage('aideo-theater-design', 'liquid');
+      safeSetStorage('aideo-playerbar-design', 'liquid');
+      safeSetStorage('aideo-library-design', 'liquid');
+
+      set({
+        uiVersion: 'v2',
+        legacyUiMode: false,
+        aideoPageDesign: 'liquid',
+        theaterModeDesign: 'liquid',
+        playerBarDesign: 'liquid',
+        libraryDesign: 'liquid',
+      });
+    } else {
+      const lastPage = safeGetStorage('aideo-last-legacy-page-design');
+      const lastTheater = safeGetStorage('aideo-last-legacy-theater-design');
+      const lastPlayerBar = safeGetStorage('aideo-last-legacy-playerbar-design');
+      const lastLibrary = safeGetStorage('aideo-last-legacy-library-design');
+
+      const restoredPage = (lastPage && lastPage !== 'liquid') ? (lastPage as AideoPageDesign) : 'classic';
+      const restoredTheater = (lastTheater && lastTheater !== 'liquid') ? (lastTheater as TheaterModeDesign) : 'stage';
+      const restoredPlayerBar = (lastPlayerBar && lastPlayerBar !== 'liquid') ? (lastPlayerBar as PlayerBarDesign) : 'classic';
+      const restoredLibrary = (lastLibrary && lastLibrary !== 'liquid') ? (lastLibrary as LibraryDesign) : 'classic';
+
+      safeSetStorage('aideo-page-design', restoredPage);
+      safeSetStorage('aideo-theater-design', restoredTheater);
+      safeSetStorage('aideo-playerbar-design', restoredPlayerBar);
+      safeSetStorage('aideo-library-design', restoredLibrary);
+
+      set({
+        uiVersion: 'v1-legacy',
+        legacyUiMode: true,
+        aideoPageDesign: restoredPage,
+        theaterModeDesign: restoredTheater,
+        playerBarDesign: restoredPlayerBar,
+        libraryDesign: restoredLibrary,
+      });
+    }
+  },
+
+  setUiVersion: (version: 'v2' | 'v1-legacy') => {
+    safeSetStorage('aideo-ui-version', version);
+    get().setLegacyUiMode(version === 'v1-legacy');
+  },
+
   setPlayerBarDesign: (design: any) => {
     safeSetStorage('aideo-playerbar-design', design);
+    if (design !== 'liquid') safeSetStorage('aideo-last-legacy-playerbar-design', design);
     set({ playerBarDesign: design });
   },
 
   setAideoPageDesign: (design: any) => {
     safeSetStorage('aideo-page-design', design);
+    if (design !== 'liquid') safeSetStorage('aideo-last-legacy-page-design', design);
     set({ aideoPageDesign: design });
   },
 
   setLibraryDesign: (design: LibraryDesign) => {
     safeSetStorage('aideo-library-design', design);
+    if (design !== 'liquid') safeSetStorage('aideo-last-legacy-library-design', design);
     set({ libraryDesign: design });
   },
 
@@ -608,6 +703,7 @@ export const createUISlice: StateCreator<PlayerState, [], [], any> = (set, get) 
 
   setTheaterModeDesign: (design: any) => {
     safeSetStorage('aideo-theater-design', design);
+    if (design !== 'liquid') safeSetStorage('aideo-last-legacy-theater-design', design);
     set({ theaterModeDesign: design });
   },
 

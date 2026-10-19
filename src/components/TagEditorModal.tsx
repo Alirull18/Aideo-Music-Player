@@ -34,7 +34,9 @@ export function TagEditorModal() {
     tagEditorBatchTracks, 
     setTagEditorBatchTracks, 
     loadLibrary,
-    currentTrack
+    currentTrack,
+    uiVersion,
+    legacyUiMode,
   } = useStore(useShallow(s => ({
     tagEditorTrack: s.tagEditorTrack,
     setTagEditorTrack: s.setTagEditorTrack,
@@ -42,7 +44,11 @@ export function TagEditorModal() {
     setTagEditorBatchTracks: s.setTagEditorBatchTracks,
     loadLibrary: s.loadLibrary,
     currentTrack: s.currentTrack,
+    uiVersion: s.uiVersion,
+    legacyUiMode: s.legacyUiMode,
   })));
+
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
 
   const isBatchMode = tagEditorBatchTracks && tagEditorBatchTracks.length > 0;
   const activeTrack = isBatchMode ? tagEditorBatchTracks[0] : tagEditorTrack;
@@ -420,9 +426,9 @@ export function TagEditorModal() {
     : (newCoverBase64 || coverDataUrl);
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
+    <div className={`modal-overlay${isV2 ? ' v2-modal-overlay' : ''}`} onClick={handleClose}>
       <motion.div 
-        className="modal-box"
+        className={`modal-box${isV2 ? ' v2-liquid-glass' : ''}`}
         onClick={e => e.stopPropagation()}
         style={{
           width: 740,
@@ -431,17 +437,17 @@ export function TagEditorModal() {
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
-          background: 'rgba(18, 18, 26, 0.95)',
-          backdropFilter: 'blur(32px)',
-          border: '1px solid var(--glass-border)',
-          borderRadius: 16,
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6)',
+          background: isV2 ? undefined : 'rgba(18, 18, 26, 0.95)',
+          backdropFilter: isV2 ? undefined : 'blur(32px)',
+          border: isV2 ? 'none' : '1px solid var(--glass-border)',
+          borderRadius: isV2 ? 20 : 16,
+          boxShadow: isV2 ? undefined : '0 24px 60px rgba(0, 0, 0, 0.6)',
           overflow: 'hidden',
         }}
-        initial={{ scale: 0.94, opacity: 0 }}
+        initial={{ scale: isV2 ? 0.96 : 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
-        transition={{ duration: 0.2, ease: 'easeOut' }}
+        exit={{ scale: isV2 ? 0.96 : 0.94, opacity: 0 }}
+        transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
       >
         {/* Header */}
         <div style={{

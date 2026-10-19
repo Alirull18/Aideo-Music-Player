@@ -131,7 +131,9 @@ export function MiniPlayer() {
     playbackCurrentTrack,
     playbackStatus,
     playbackVolume,
-    playbackIsBuffering
+    playbackIsBuffering,
+    uiVersion,
+    legacyUiMode,
   } = useStore(useShallow(s => ({
     playbackCurrentTrack: s.playback.current_track,
     playbackStatus: s.playback.status,
@@ -161,8 +163,11 @@ export function MiniPlayer() {
     toggleDesktopLyrics: s.toggleDesktopLyrics,
     desktopLyricsLocked: s.desktopLyricsLocked,
     toggleDesktopLyricsLocked: s.toggleDesktopLyricsLocked,
+    uiVersion: s.uiVersion,
+    legacyUiMode: s.legacyUiMode,
   })));
 
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
   const current = currentTrack;
 
   // Auto Translation & Romaji when toggles are enabled
@@ -245,7 +250,7 @@ export function MiniPlayer() {
 
   return (
     <div 
-      className={`mini-player-container ${isLocked ? 'is-locked' : ''}`}
+      className={`mini-player-container ${isV2 ? 'v2-liquid-glass v2-mini-player' : ''} ${isLocked ? 'is-locked' : ''}`}
       data-tauri-drag-region={!isLocked ? "" : undefined}
       onMouseDown={handleMouseDown}
     >
@@ -299,7 +304,7 @@ export function MiniPlayer() {
           </div>
 
           {/* Controls Row */}
-          <div className="mini-controls">
+          <div className={`mini-controls${isV2 ? ' v2-hover-fade-controls' : ''}`}>
             <button className="mini-btn" onClick={playPrev} title="Previous">
               <SkipBack size={14} fill="currentColor" />
             </button>

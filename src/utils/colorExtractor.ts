@@ -215,8 +215,8 @@ export function extractAccentColor(dataUrl: string | null | undefined): Promise<
   });
 }
 
-export function extractTopColors(imageUrl: string | null | undefined, count = 3): Promise<string[]> {
-  const fallback = ['#8b5cf6', '#6366f1', '#a855f7'];
+export function extractTopColors(imageUrl: string | null | undefined, count = 3, fallbackColors: string[] = ['oklch(0.68 0.13 206)', 'oklch(0.62 0.15 206)', '#12151e']): Promise<string[]> {
+  const fallback = fallbackColors;
   if (!imageUrl || typeof imageUrl !== 'string' || !imageUrl.trim()) {
     return Promise.resolve(fallback.slice(0, count));
   }

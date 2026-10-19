@@ -86,16 +86,18 @@ export async function rankRecommendationHub(data: DiscoveryHubData, state: Playe
     { id: 'forgotten', title: 'Forgotten favorites', description: 'Favorites you have not heard recently' },
     { id: 'spotlight', title: 'Artist spotlight', description: 'One artist and related music' },
   ].map(mix => ({ ...mix, cover_url: spotlightSeed?.cover_url || null, tracks: [] as YoutubeTrack[] }));
-  const [recommendations, recently_played, heavy_rotation, forgotten_gems, mixed_for_you] = await Promise.all([
-    rank('home'), rank('recent'), rank('heavy_rotation'), rank('forgotten_gems'),
-    Promise.all(mixes.map(async mix => {
-      const label = `${mix.id} ${mix.title}`.toLowerCase().replace(/[ _-]/g, '');
-      const surface = label.includes('onrepeat') ? 'on_repeat' : label.includes('forgotten') ? 'forgotten_favorites'
-        : label.includes('spotlight') ? 'spotlight' : label.includes('supermix') ? 'supermix' : 'home';
-      const seed = surface === 'spotlight' ? (mix.tracks[0] ? discoveryTrack(mix.tracks[0]) : spotlightSeed) : undefined;
-      return { ...mix, tracks: await rank(surface, Math.min(mix.tracks.length || 25, 100), seed) };
-    })),
-  ]);
+  const recommendations = await rank('home');
+  const recently_played = await rank('recent');
+  const heavy_rotation = await rank('heavy_rotation');
+  const forgotten_gems = await rank('forgotten_gems');
+  const mixed_for_you: typeof safe.mixed_for_you = [];
+  for (const mix of mixes) {
+    const label = `${mix.id} ${mix.title}`.toLowerCase().replace(/[ _-]/g, '');
+    const surface = label.includes('onrepeat') ? 'on_repeat' : label.includes('forgotten') ? 'forgotten_favorites'
+      : label.includes('spotlight') ? 'spotlight' : label.includes('supermix') ? 'supermix' : 'home';
+    const seed = surface === 'spotlight' ? (mix.tracks[0] ? discoveryTrack(mix.tracks[0]) : spotlightSeed) : undefined;
+    mixed_for_you.push({ ...mix, tracks: await rank(surface, Math.min(mix.tracks.length || 25, 100), seed) });
+  }
   if (preferenceRevision !== recommendationPreferenceRevision()) throw new Error('Recommendation preferences changed; refresh Home');
   return { ...safe, recommendations, recently_played, heavy_rotation, forgotten_gems, mixed_for_you, tidal_hifi: [] };
 }

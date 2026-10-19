@@ -82,6 +82,8 @@ export function AudioControlCenter() {
     applyAutoEqPreset,
     disableAutoEq,
     setAudioOutputPath,
+    uiVersion,
+    legacyUiMode,
   } = useStore(
     useShallow(s => ({
       dsp: s.dsp,
@@ -113,9 +115,12 @@ export function AudioControlCenter() {
       applyAutoEqPreset: s.applyAutoEqPreset,
       disableAutoEq: s.disableAutoEq,
       setAudioOutputPath: s.setAudioOutputPath,
+      uiVersion: s.uiVersion,
+      legacyUiMode: s.legacyUiMode,
     }))
   );
 
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
   const [activeTab, setActiveTab] = useState<TabType>('dsp_eq');
   const [devOpen, setDevOpen] = useState(false);
   const [hoveredBand, setHoveredBand] = useState<number | null>(null);
@@ -274,8 +279,6 @@ export function AudioControlCenter() {
     });
   };
 
-  if (!showControlCenter) return null;
-
   return (
     <div
       className="modal-overlay"
@@ -290,9 +293,20 @@ export function AudioControlCenter() {
       }}
     >
       <motion.div
-        className="modal-box"
+        className={`modal-box${isV2 ? ' v2-liquid-glass audio-control-center-v2' : ''}`}
         onClick={e => e.stopPropagation()}
-        style={{
+        style={isV2 ? {
+          width: 820,
+          maxWidth: '94vw',
+          height: 680,
+          maxHeight: '92vh',
+          padding: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+          borderRadius: 24,
+          boxShadow: '0 32px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.12)',
+        } : {
           width: 1080,
           maxWidth: '96vw',
           height: 670,
@@ -494,7 +508,14 @@ export function AudioControlCenter() {
 
         {/* Tab Navigation */}
         <div
-          style={{
+          style={isV2 ? {
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '12px 24px',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            background: 'rgba(255, 255, 255, 0.02)',
+          } : {
             display: 'flex',
             gap: 6,
             padding: '0 28px',
@@ -502,38 +523,76 @@ export function AudioControlCenter() {
             background: 'rgba(0, 0, 0, 0.15)',
           }}
         >
-          {[
-            { id: 'dsp_eq' as TabType, label: 'DSP & 10-Band EQ', icon: Sliders },
-            { id: 'hardware_signal' as TabType, label: 'Hardware & Pipeline', icon: Cpu },
-            { id: 'telemetry_utils' as TabType, label: 'Telemetry & Utilities', icon: Gauge },
-          ].map(tab => {
-            const Icon = tab.icon;
-            const isSelected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '12px 18px',
-                  background: 'none',
-                  border: 'none',
-                  borderBottom: isSelected ? '2px solid var(--accent)' : '2px solid transparent',
-                  color: isSelected ? 'var(--text)' : 'var(--text-dim)',
-                  fontWeight: isSelected ? 600 : 500,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                  marginBottom: -1,
-                }}
-              >
-                <Icon size={15} color={isSelected ? 'var(--accent)' : 'currentColor'} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+          {isV2 ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'rgba(255, 255, 255, 0.06)', borderRadius: 9999, padding: 3, border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              {[
+                { id: 'hardware_signal' as TabType, label: 'Signal & Output', icon: Cpu, ariaLabel: 'Hardware & Pipeline' },
+                { id: 'dsp_eq' as TabType, label: '10-Band EQ & AutoEQ', icon: Sliders, ariaLabel: 'DSP & 10-Band EQ' },
+                { id: 'telemetry_utils' as TabType, label: 'Studio Telemetry', icon: Gauge, ariaLabel: 'Telemetry & Utilities' },
+              ].map(tab => {
+                const Icon = tab.icon;
+                const isSelected = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    aria-label={tab.ariaLabel}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '6px 16px',
+                      borderRadius: 9999,
+                      border: 'none',
+                      background: isSelected ? 'rgba(255, 255, 255, 0.16)' : 'transparent',
+                      color: isSelected ? '#ffffff' : 'var(--text-dim, rgba(255, 255, 255, 0.6))',
+                      fontWeight: isSelected ? 700 : 500,
+                      fontSize: 12,
+                      cursor: 'pointer',
+                      boxShadow: isSelected ? '0 2px 8px rgba(0, 0, 0, 0.25)' : 'none',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    <Icon size={14} color={isSelected ? 'var(--accent)' : 'currentColor'} />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            [
+              { id: 'dsp_eq' as TabType, label: 'DSP & 10-Band EQ', icon: Sliders },
+              { id: 'hardware_signal' as TabType, label: 'Hardware & Pipeline', icon: Cpu },
+              { id: 'telemetry_utils' as TabType, label: 'Telemetry & Utilities', icon: Gauge },
+            ].map(tab => {
+              const Icon = tab.icon;
+              const isSelected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '12px 18px',
+                    background: 'none',
+                    border: 'none',
+                    borderBottom: isSelected ? '2px solid var(--accent)' : '2px solid transparent',
+                    color: isSelected ? 'var(--text)' : 'var(--text-dim)',
+                    fontWeight: isSelected ? 600 : 500,
+                    fontSize: 13,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                    marginBottom: -1,
+                  }}
+                >
+                  <Icon size={15} color={isSelected ? 'var(--accent)' : 'currentColor'} />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })
+          )}
         </div>
 
         {/* Tab Content Container */}
@@ -803,6 +862,7 @@ export function AudioControlCenter() {
                       strokeWidth={dsp.eq_enabled ? 2.5 : 1.5}
                       strokeLinecap="round"
                       strokeLinejoin="round"
+                      style={isV2 && dsp.eq_enabled ? { filter: 'drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.65)) drop-shadow(0 0 16px rgba(56, 189, 248, 0.4))' } : undefined}
                     />
 
                     {/* Frequency Node Dots */}
@@ -943,6 +1003,7 @@ export function AudioControlCenter() {
                             step={0.1}
                             value={gain}
                             onChange={e => handleBandGainChange(idx, parseFloat(e.target.value))}
+                            className={isV2 ? 'v2-eq-fader' : undefined}
                             style={{
                               writingMode: 'vertical-lr',
                               WebkitAppearance: 'slider-vertical',
@@ -951,6 +1012,7 @@ export function AudioControlCenter() {
                               accentColor: 'var(--accent)',
                               cursor: 'pointer',
                               opacity: dsp.eq_enabled ? 1 : 0.45,
+                              filter: isV2 && dsp.eq_enabled && isNonZero ? 'drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.65))' : undefined,
                             }}
                           />
                         </div>

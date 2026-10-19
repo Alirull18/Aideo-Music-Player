@@ -61,12 +61,12 @@ export function TheaterSignalPathModal({ isOpen, onClose }: TheaterSignalPathMod
   const effectivePath = playback.effective_audio_path?.active ? playback.effective_audio_path : null;
   const { isBitPerfect, hudLabel } = getAudioPathPresentation(playback);
   const sourceFormat = currentTrack?.format || 'Unknown';
-  const sourceRate = effectivePath?.source.sample_rate || playback.file_rate || 0;
-  const sourceChannels = effectivePath?.source.channels || playback.file_ch || 0;
-  const sourceBits = effectivePath?.source.bits_per_sample || effectivePath?.source.valid_bits_per_sample || 0;
-  const outputRate = effectivePath?.output.sample_rate || 0;
-  const outputBits = effectivePath?.output.bits_per_sample || 0;
-  const outputChannels = effectivePath?.output.channels || 0;
+  const sourceRate = effectivePath?.source?.sample_rate || playback.file_rate || 0;
+  const sourceChannels = effectivePath?.source?.channels || playback.file_ch || 0;
+  const sourceBits = effectivePath?.source?.bits_per_sample || effectivePath?.source?.valid_bits_per_sample || 0;
+  const outputRate = effectivePath?.output?.sample_rate || 0;
+  const outputBits = effectivePath?.output?.bits_per_sample || 0;
+  const outputChannels = effectivePath?.output?.channels || 0;
   const underruns = effectivePath?.underruns;
   const activeTransforms = effectivePath?.active_transforms;
 

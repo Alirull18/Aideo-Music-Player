@@ -93,6 +93,8 @@ export function AideoLabView() {
     currentTrack,
     playTrack,
     addToQueue,
+    uiVersion,
+    legacyUiMode,
   } = useStore(
     useShallow(s => ({
       dsp: s.dsp,
@@ -109,8 +111,12 @@ export function AideoLabView() {
       currentTrack: s.currentTrack,
       playTrack: s.playTrack,
       addToQueue: s.addToQueue,
+      uiVersion: s.uiVersion,
+      legacyUiMode: s.legacyUiMode,
     }))
   );
+
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
 
   const [activeTab, setActiveTab] = useState<MainLabTab>('studio_eq');
   const [eqViewMode, setEqViewMode] = useState<EqViewMode>('graph');
@@ -1091,11 +1097,12 @@ export function AideoLabView() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18, flex: 1 }}>
           {/* Top Equalizer Toolbar */}
           <div
+            className={isV2 ? 'v2-surface-card v2-bento-card' : undefined}
             style={{
-              background: 'rgba(255, 255, 255, 0.02)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: 12,
-              padding: '12px 18px',
+              background: isV2 ? undefined : 'rgba(255, 255, 255, 0.02)',
+              border: isV2 ? 'none' : '1px solid rgba(255, 255, 255, 0.08)',
+              borderRadius: isV2 ? 20 : 12,
+              padding: isV2 ? 20 : '12px 18px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -1369,10 +1376,11 @@ export function AideoLabView() {
               {/* Equalizer Spline Graph & Real-Time Waterfall Canvas */}
               <div
                 ref={graphContainerRef}
+                className={isV2 ? 'v2-surface-card v2-bento-card' : undefined}
                 style={{
-                  background: '#090a10',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  borderRadius: 12,
+                  background: isV2 ? undefined : '#090a10',
+                  border: isV2 ? 'none' : '1px solid rgba(255, 255, 255, 0.08)',
+                  borderRadius: isV2 ? 20 : 12,
                   position: 'relative',
                   overflow: 'hidden',
                   height: svgHeight,

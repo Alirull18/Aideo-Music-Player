@@ -13,7 +13,7 @@ import type { Track } from '../store/types';
 
 export function QueueView() {
   const [trackMenu, setTrackMenu] = useState<{ track: Track; anchor: { x: number; y: number } } | null>(null);
-  const { queue, showQueue, toggleQueue, playFromQueue, removeFromQueue, clearQueue, reorderQueue, cachedCloudHashes, albumSession, cancelAlbumSession, playbackError } = useStore(useShallow(s => ({
+  const { queue, showQueue, toggleQueue, playFromQueue, removeFromQueue, clearQueue, reorderQueue, cachedCloudHashes, albumSession, cancelAlbumSession, playbackError, uiVersion, legacyUiMode, openLyricsDrawer } = useStore(useShallow(s => ({
     queue: s.queue, albumSession: s.albumSession, cancelAlbumSession: s.cancelAlbumSession, playbackError: s.playbackError,
     showQueue: s.showQueue,
     toggleQueue: s.toggleQueue,
@@ -22,7 +22,11 @@ export function QueueView() {
     clearQueue: s.clearQueue,
     reorderQueue: s.reorderQueue,
     cachedCloudHashes: s.cachedCloudHashes,
+    uiVersion: s.uiVersion,
+    legacyUiMode: s.legacyUiMode,
+    openLyricsDrawer: s.openLyricsDrawer,
   })));
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
 
@@ -136,12 +140,23 @@ export function QueueView() {
 
           {/* Queue Panel */}
           <motion.div
-            className="queue-panel"
-            initial={{ y: '100%', opacity: 0.5 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: '100%', opacity: 0.5 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            style={{
+            className={`queue-panel${isV2 ? ' floating-queue-drawer v2-liquid-glass' : ''}`}
+            initial={isV2 ? { x: '100%', opacity: 0 } : { y: '100%', opacity: 0.5 }}
+            animate={isV2 ? { x: 0, opacity: 1 } : { y: 0, opacity: 1 }}
+            exit={isV2 ? { x: '100%', opacity: 0 } : { y: '100%', opacity: 0.5 }}
+            transition={isV2 ? { type: 'spring', damping: 26, stiffness: 220 } : { type: 'spring', damping: 25, stiffness: 200 }}
+            style={isV2 ? {
+              position: 'fixed',
+              top: 16,
+              right: 16,
+              bottom: 102,
+              width: 360,
+              borderRadius: 22,
+              zIndex: 4001,
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            } : {
               position: 'fixed',
               bottom: 'calc(var(--player-h, 96px) + 12px)',
               right: 24,
@@ -156,8 +171,51 @@ export function QueueView() {
               overflow: 'hidden'
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid var(--glass-border)', background: 'var(--glass)' }}>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Up Next</h2>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: isV2 ? '16px 18px' : '16px 20px',
+              borderBottom: isV2 ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid var(--glass-border)',
+              background: isV2 ? 'transparent' : 'var(--glass)'
+            }}>
+              {isV2 ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(255, 255, 255, 0.08)', borderRadius: 9999, padding: 3 }}>
+                  <button
+                    style={{
+                      border: 'none',
+                      background: 'rgba(255, 255, 255, 0.18)',
+                      color: '#ffffff',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      padding: '5px 14px',
+                      borderRadius: 9999,
+                      boxShadow: '0 2px 6px rgba(0, 0, 0, 0.25)',
+                      cursor: 'default',
+                    }}
+                  >
+                    Queue
+                  </button>
+                  <button
+                    onClick={openLyricsDrawer}
+                    style={{
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--text-dim, rgba(255, 255, 255, 0.6))',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      padding: '5px 14px',
+                      borderRadius: 9999,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    Lyrics
+                  </button>
+                </div>
+              ) : (
+                <h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Up Next</h2>
+              )}
               <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                 {queue.length > 0 && (
                   <>
@@ -230,18 +288,15 @@ export function QueueView() {
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 16,
-                          padding: '8px 12px',
+                          gap: isV2 ? 12 : 16,
+                          padding: isV2 ? '10px 12px' : '8px 12px',
                           background: isDraggingThis 
                             ? 'rgba(var(--accent-rgb, 139, 92, 246), 0.25)' 
-                            : (isDragOverThis ? 'var(--glass-h)' : 'var(--glass)'),
-                          borderRadius: 8,
+                            : (isDragOverThis ? 'var(--glass-h)' : (isV2 ? 'rgba(255, 255, 255, 0.035)' : 'var(--glass)')),
+                          borderRadius: isV2 ? 14 : 8,
                           userSelect: 'none',
-                          transition: 'background 0.15s',
-                          borderTop: isDragOverThis ? '2px solid var(--accent, #8b5cf6)' : '2px solid transparent',
-                          borderBottom: '2px solid transparent',
-                          borderLeft: '1px solid transparent',
-                          borderRight: '1px solid transparent',
+                          transition: 'background 0.15s, transform 0.15s',
+                          border: isV2 ? (isDragOverThis ? '1.5px solid var(--accent, #8b5cf6)' : 'none') : (isDragOverThis ? '2px solid var(--accent, #8b5cf6)' : '2px solid transparent'),
                           opacity: isDraggingThis ? 0.45 : 1,
                         }}
                         onDoubleClick={() => playFromQueue(i)}

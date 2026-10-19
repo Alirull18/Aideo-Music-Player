@@ -36,6 +36,7 @@ import { AideoPrompt } from './components/AideoPrompt';
 import { ToastContainer } from './components/Toast';
 import { DownloadManager } from './components/DownloadManager';
 import { QueueView } from './components/QueueView';
+import { LyricsPanel } from './components/LyricsPanel';
 import { OnboardingWizard } from './components/OnboardingWizard';
 import { handlePlayerShortcut } from './utils/playerShortcuts';
 import { isStreamTrack, trackIdToStreamUrl } from './utils';
@@ -48,6 +49,7 @@ import { OauthChildCallback } from './components/OauthChildCallback';
 import { MiniPlayer } from './components/MiniPlayer';
 import { DebugLogsModal } from './components/DebugLogsModal';
 import { logger } from './utils/logger';
+import { extractTopColors } from './utils/colorExtractor';
 
 // Global Error & Unhandled Rejection Capture
 if (typeof window !== 'undefined') {
@@ -150,6 +152,9 @@ function AideoApp() {
     customPrompt, 
     setCustomPrompt, 
     lowSpecMode,
+    showLyricsDrawer,
+    showControlCenter,
+    showQueue,
     onboardingCompleted,
     showOnboarding,
     sidebarCollapsed,
@@ -161,7 +166,12 @@ function AideoApp() {
     tagEditorBatchTracks,
     playerBarDesign,
     playerBarTransparent,
-    accentColor
+    accentColor,
+    appThemeStyle,
+    legacyUiMode,
+    uiVersion,
+    currentTrack,
+    coverArt
   } = useStore(useShallow(s => ({
     view: s.view,
     pollStatus: s.pollStatus,
@@ -171,6 +181,9 @@ function AideoApp() {
     customPrompt: s.customPrompt,
     setCustomPrompt: s.setCustomPrompt,
     lowSpecMode: s.lowSpecMode,
+    showLyricsDrawer: s.showLyricsDrawer,
+    showControlCenter: s.showControlCenter,
+    showQueue: s.showQueue,
     onboardingCompleted: s.onboardingCompleted,
     showOnboarding: s.showOnboarding,
     sidebarCollapsed: s.sidebarCollapsed,
@@ -183,6 +196,11 @@ function AideoApp() {
     playerBarDesign: s.playerBarDesign,
     playerBarTransparent: s.playerBarTransparent,
     accentColor: s.accentColor,
+    appThemeStyle: s.appThemeStyle,
+    legacyUiMode: s.legacyUiMode,
+    uiVersion: s.uiVersion,
+    currentTrack: s.currentTrack,
+    coverArt: s.coverArt,
   })));
   const [systemIsLight, setSystemIsLight] = useState(window.matchMedia('(prefers-color-scheme: light)').matches);
   const [showDebugLogs, setShowDebugLogs] = useState(false);
@@ -874,6 +892,7 @@ function AideoApp() {
 
 
   useEffect(() => {
+    if (typeof window === 'undefined' || import.meta.env?.MODE === 'test') return;
     // Prefetch secondary views during browser idle time so transitions never pause for chunk loading
     const prefetch = () => {
       import('./components/AlbumsView');
@@ -885,62 +904,122 @@ function AideoApp() {
       import('./components/AideoLabView');
       import('./components/DownloadedView');
     };
-    if (typeof window !== 'undefined') {
-      if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(prefetch, { timeout: 3000 });
-      } else {
-        setTimeout(prefetch, 1500);
-      }
+    if ('requestIdleCallback' in window) {
+      const id = (window as any).requestIdleCallback(prefetch, { timeout: 3000 });
+      return () => {
+        if ('cancelIdleCallback' in window) {
+          (window as any).cancelIdleCallback(id);
+        }
+      };
+    } else {
+      const id = setTimeout(prefetch, 1500);
+      return () => clearTimeout(id);
     }
   }, []);
 
   useEffect(() => {
+    const isV2 = uiVersion === 'v2' || !legacyUiMode || appThemeStyle === 'liquid_glass';
+    const studioCyan = 'oklch(0.68 0.13 206)';
+    const fallbackAccent = !isV2 ? '#8b5cf6' : studioCyan;
+    const [defR, defG, defB] = !isV2 ? [139, 92, 246] : [34, 211, 238];
+    const fallbackRgb = `${defR}, ${defG}, ${defB}`;
+
     const themeMode = localStorage.getItem('aideo-theme-mode');
+    let effectiveAccent = fallbackAccent;
+    let r = defR, g = defG, b = defB;
+
     if (themeMode === 'preset') {
-      const pc = localStorage.getItem('aideo-preset-color') || '#8b5cf6';
-      const pr = localStorage.getItem('aideo-preset-rgb') || '139, 92, 246';
-      document.documentElement.style.setProperty('--dynamic-accent', pc);
+      const pc = localStorage.getItem('aideo-preset-color');
+      const pr = localStorage.getItem('aideo-preset-rgb') || fallbackRgb;
+      effectiveAccent = (pc && (!isV2 || pc !== '#8b5cf6')) ? pc : fallbackAccent;
+      document.documentElement.style.setProperty('--dynamic-accent', effectiveAccent);
+      document.documentElement.style.setProperty('--art-primary', effectiveAccent);
+      document.documentElement.style.setProperty('--art-vibrant', effectiveAccent);
+      document.documentElement.style.setProperty('--art-surface-tint', `color-mix(in srgb, ${effectiveAccent} 14%, #14161f)`);
       document.documentElement.style.setProperty('--accent-rgb', pr);
+      document.documentElement.style.setProperty('--dynamic-accent-rgb', pr);
       return;
     } else if (themeMode === 'windows') {
       invoke('get_windows_accent_color')
         .then((color: any) => {
-          document.documentElement.style.setProperty('--dynamic-accent', color);
-          let r = 139, g = 92, b = 246;
-          if (color.startsWith('#')) {
+          effectiveAccent = color || fallbackAccent;
+          document.documentElement.style.setProperty('--dynamic-accent', effectiveAccent);
+          document.documentElement.style.setProperty('--art-primary', effectiveAccent);
+          document.documentElement.style.setProperty('--art-vibrant', effectiveAccent);
+          document.documentElement.style.setProperty('--art-surface-tint', `color-mix(in srgb, ${effectiveAccent} 14%, #14161f)`);
+          let wr = defR, wg = defG, wb = defB;
+          if (color && typeof color === 'string' && color.startsWith('#')) {
             const hex = color.replace('#', '');
-            r = parseInt(hex.substring(0, 2), 16);
-            g = parseInt(hex.substring(2, 4), 16);
-            b = parseInt(hex.substring(4, 6), 16);
+            wr = parseInt(hex.substring(0, 2), 16);
+            wg = parseInt(hex.substring(2, 4), 16);
+            wb = parseInt(hex.substring(4, 6), 16);
           }
-          document.documentElement.style.setProperty('--accent-rgb', `${r},${g},${b}`);
+          document.documentElement.style.setProperty('--accent-rgb', `${wr},${wg},${wb}`);
+          document.documentElement.style.setProperty('--dynamic-accent-rgb', `${wr},${wg},${wb}`);
         })
         .catch((err: any) => console.error("Failed to fetch Windows accent color:", err));
       return;
     }
 
-    document.documentElement.style.setProperty('--dynamic-accent', accentColor);
+    if (!isV2) {
+      effectiveAccent = accentColor || fallbackAccent;
+    } else {
+      effectiveAccent = (accentColor && accentColor !== '#8b5cf6') ? accentColor : fallbackAccent;
+    }
+    document.documentElement.style.setProperty('--dynamic-accent', effectiveAccent);
+    if (!isV2 || !(coverArt || currentTrack?.cover_url)) {
+      document.documentElement.style.setProperty('--art-primary', effectiveAccent);
+      document.documentElement.style.setProperty('--art-vibrant', effectiveAccent);
+      document.documentElement.style.setProperty('--art-surface-tint', `color-mix(in srgb, ${effectiveAccent} 14%, #14161f)`);
+    }
     
-    let r = 139, g = 92, b = 246;
-    if (accentColor.startsWith('rgb')) {
-      const m = accentColor.match(/\d+/g);
+    if (effectiveAccent.startsWith('rgb')) {
+      const m = effectiveAccent.match(/\d+/g);
       if (m && m.length >= 3) {
         r = parseInt(m[0]); g = parseInt(m[1]); b = parseInt(m[2]);
       }
-    } else if (accentColor.startsWith('#')) {
-      const hex = accentColor.replace('#', '');
+    } else if (effectiveAccent.startsWith('#')) {
+      const hex = effectiveAccent.replace('#', '');
       r = parseInt(hex.substring(0, 2), 16);
       g = parseInt(hex.substring(2, 4), 16);
       b = parseInt(hex.substring(4, 6), 16);
     }
     
     document.documentElement.style.setProperty('--accent-rgb', `${r},${g},${b}`);
-  }, [accentColor]);
+    document.documentElement.style.setProperty('--dynamic-accent-rgb', `${r},${g},${b}`);
+  }, [accentColor, appThemeStyle, legacyUiMode, uiVersion]);
+
+  // Extract dynamic artwork palette in v2 mode
+  useEffect(() => {
+    const isV2 = uiVersion === 'v2' || !legacyUiMode;
+    if (!isV2) return;
+    const cover = coverArt || currentTrack?.cover_url;
+    if (!cover) {
+      const studioCyan = 'oklch(0.68 0.13 206)';
+      document.documentElement.style.setProperty('--art-primary', studioCyan);
+      document.documentElement.style.setProperty('--art-vibrant', studioCyan);
+      document.documentElement.style.setProperty('--art-surface-tint', `color-mix(in srgb, ${studioCyan} 14%, #12151e)`);
+      return;
+    }
+    let cancelled = false;
+    extractTopColors(cover, 2).then(colors => {
+      if (cancelled) return;
+      if (colors && colors.length > 0) {
+        const studioCyan = 'oklch(0.68 0.13 206)';
+        const primary = (colors[0] && colors[0] !== '#8b5cf6') ? colors[0] : studioCyan;
+        const vibrant = (colors[1] && colors[1] !== '#8b5cf6') ? colors[1] : primary;
+        document.documentElement.style.setProperty('--art-primary', primary);
+        document.documentElement.style.setProperty('--art-vibrant', vibrant);
+        document.documentElement.style.setProperty('--art-surface-tint', `color-mix(in srgb, ${primary} 14%, #12151e)`);
+      }
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [coverArt, currentTrack?.cover_url, uiVersion, legacyUiMode]);
 
   if (miniPlayerMode) {
     return (
       <MotionConfig reducedMotion={lowSpecMode ? "always" : "user"}>
-        <div className={`mini-player-outer-wrapper ${isLightTheme ? 'light-theme' : ''}`}>
+        <div className={`mini-player-outer-wrapper ${isLightTheme ? 'light-theme' : ''}`} data-ui-version={uiVersion}>
           <MiniPlayer />
           <ToastContainer />
           <DownloadManager />
@@ -949,9 +1028,27 @@ function AideoApp() {
     );
   }
 
+  const effectiveThemeStyle = legacyUiMode ? appThemeStyle : 'liquid_glass';
+  const effectivePlayerBarDesign = (playerBarDesign === 'liquid' || (!legacyUiMode && !playerBarDesign)) ? 'liquid' : (playerBarDesign || 'classic');
+
   return (
     <MotionConfig reducedMotion={lowSpecMode ? "always" : "user"}>
-      <div className={`${lowSpecMode ? "app low-spec" : "app"} ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${isLightTheme ? "light-theme" : ""} playerbar-${playerBarDesign} ${playerBarTransparent ? "playerbar-transparent" : ""}`}>
+      <div 
+        className={`${lowSpecMode ? "app low-spec" : "app"} ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${isLightTheme ? "light-theme" : ""} playerbar-${effectivePlayerBarDesign} ${playerBarTransparent ? "playerbar-transparent" : ""} theme-${effectiveThemeStyle}`}
+        data-ui-version={uiVersion}
+      >
+        {uiVersion === 'v2' && !lowSpecMode && (
+          <div className="v2-ambient-mesh" aria-hidden="true">
+            <div 
+              className="v2-ambient-mesh-inner"
+              style={{
+                backgroundImage: (coverArt || currentTrack?.cover_url)
+                  ? `radial-gradient(circle at 40% 30%, var(--art-primary, var(--studio-cyan)) 0%, var(--art-vibrant, var(--studio-cyan)) 35%, transparent 70%), url(${coverArt || currentTrack?.cover_url})`
+                  : `radial-gradient(circle at 40% 30%, var(--art-primary, var(--studio-cyan)) 0%, var(--art-surface-tint, #12151e) 45%, transparent 70%)`,
+              }}
+            />
+          </div>
+        )}
         <Sidebar />
       <main className="app-main">
         {/* Keep the core heavy views mounted to ensure buttery-smooth instant transitions without re-mounting lag */}
@@ -1082,8 +1179,9 @@ function AideoApp() {
       <ToastContainer />
       <DownloadManager />
       <AnimatePresence>
-        <QueueView key="queue" />
-        <AudioControlCenter key="audio-cc" />
+        {showQueue && <QueueView key="queue" />}
+        {showLyricsDrawer && <LyricsPanel key="lyrics-drawer" floating />}
+        {showControlCenter && <AudioControlCenter key="audio-cc" />}
         {lastScrobble && (
           <motion.div
             key="scrobble-toast"

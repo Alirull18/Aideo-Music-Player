@@ -200,22 +200,26 @@ export function LiquidBackground() {
   if (lowSpecMode || !liquidBackgroundEnabled) return null;
 
   return (
-    <div style={{
-      position: 'absolute',
-      inset: 0,
-      zIndex: -1,
-      overflow: 'hidden',
-      pointerEvents: 'none',
-      background: 'radial-gradient(ellipse at 50% 50%, #0d0d15 0%, #060609 100%)'
-    }}>
+    <div 
+      className="liquid-mesh-backdrop"
+      data-backdrop-mesh="4-layer"
+      style={{
+        position: 'absolute',
+        inset: 0,
+        zIndex: -1,
+        overflow: 'hidden',
+        pointerEvents: 'none',
+        background: 'radial-gradient(ellipse at 50% 50%, #0d0d15 0%, #060609 100%)'
+      }}
+    >
       <canvas
         ref={canvasRef}
         style={{
           width: '100%',
           height: '100%',
-          opacity: 0.5,
-          filter: 'blur(58px) saturate(1.85)',
-          transform: 'scale(1.22)', // prevent edge clipping
+          opacity: 0.65,
+          filter: 'blur(95px) saturate(180%) brightness(0.42)',
+          transform: 'scale(1.25)', // prevent edge clipping
           display: 'block'
         }}
       />

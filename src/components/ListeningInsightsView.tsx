@@ -36,6 +36,9 @@ const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export function ListeningInsightsView() {
   const setView = useStore((s) => s.setView);
   const playTrack = useStore((s) => s.playTrack);
+  const uiVersion = useStore((s) => s.uiVersion);
+  const legacyUiMode = useStore((s) => s.legacyUiMode);
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
   const [range, setRange] = useState<'today' | 'last_7_days' | 'last_30_days' | 'all_time'>('last_30_days');
   const [insights, setInsights] = useState<ListeningInsightsPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -291,54 +294,69 @@ export function ListeningInsightsView() {
         ) : (
           <div>
             {/* Core Metrics Grid */}
-            <div className="insights-metrics-grid">
-              <div className="insights-metric-card">
-                <div className="insights-metric-icon-wrap">
+            <div className={`insights-metrics-grid${isV2 ? ' v2-bento-grid' : ''}`} style={isV2 ? { marginBottom: 24 } : undefined}>
+              <div 
+                className={`insights-metric-card${isV2 ? ' v2-surface-card v2-bento-card v2-bento-half' : ''}`}
+                style={isV2 ? { borderRadius: 20, padding: 20 } : undefined}
+              >
+                <div className="insights-metric-icon-wrap" style={isV2 ? { color: 'var(--art-primary, var(--accent))' } : undefined}>
                   <Clock size={20} />
                 </div>
                 <div className="insights-metric-info">
                   <div className="insights-metric-label">Listening Time</div>
-                  <div className="insights-metric-value">{formatDuration(insights.total_listening_time_secs)}</div>
+                  <div className={`insights-metric-value${isV2 ? ' v2-stat-mono' : ''}`}>{formatDuration(insights.total_listening_time_secs)}</div>
                 </div>
               </div>
 
-              <div className="insights-metric-card">
-                <div className="insights-metric-icon-wrap">
+              <div 
+                className={`insights-metric-card${isV2 ? ' v2-surface-card v2-bento-card v2-bento-half' : ''}`}
+                style={isV2 ? { borderRadius: 20, padding: 20 } : undefined}
+              >
+                <div className="insights-metric-icon-wrap" style={isV2 ? { color: 'var(--art-primary, var(--accent))' } : undefined}>
                   <PlayCircle size={20} />
                 </div>
                 <div className="insights-metric-info">
                   <div className="insights-metric-label">Tracks Played</div>
-                  <div className="insights-metric-value">{insights.total_plays}</div>
+                  <div className={`insights-metric-value${isV2 ? ' v2-stat-mono' : ''}`}>{insights.total_plays}</div>
                 </div>
               </div>
 
-              <div className="insights-metric-card">
-                <div className="insights-metric-icon-wrap">
+              <div 
+                className={`insights-metric-card${isV2 ? ' v2-surface-card v2-bento-card v2-bento-third' : ''}`}
+                style={isV2 ? { borderRadius: 20, padding: 20 } : undefined}
+              >
+                <div className="insights-metric-icon-wrap" style={isV2 ? { color: 'var(--art-primary, var(--accent))' } : undefined}>
                   <RefreshCw size={20} />
                 </div>
                 <div className="insights-metric-info">
                   <div className="insights-metric-label">Skip Rate</div>
-                  <div className="insights-metric-value">{insights.skip_rate.toFixed(1)}%</div>
+                  <div className={`insights-metric-value${isV2 ? ' v2-stat-mono' : ''}`}>{insights.skip_rate.toFixed(1)}%</div>
                 </div>
               </div>
 
-              <div className="insights-metric-card">
-                <div className="insights-metric-icon-wrap">
+              <div 
+                className={`insights-metric-card${isV2 ? ' v2-surface-card v2-bento-card v2-bento-third' : ''}`}
+                style={isV2 ? { borderRadius: 20, padding: 20 } : undefined}
+              >
+                <div className="insights-metric-icon-wrap" style={isV2 ? { color: 'var(--art-primary, var(--accent))' } : undefined}>
                   <ShieldCheck size={20} />
                 </div>
                 <div className="insights-metric-info">
                   <div className="insights-metric-label">Bit-Perfect Share</div>
-                  <div className="insights-metric-value">{bitPerfectRate.toFixed(1)}%</div>
+                  <div className={`insights-metric-value${isV2 ? ' v2-stat-mono' : ''}`}>{bitPerfectRate.toFixed(1)}%</div>
                 </div>
               </div>
 
-              <div className="insights-metric-card">
-                <div className="insights-metric-icon-wrap">
+              <div 
+                className={`insights-metric-card${isV2 ? ' v2-surface-card v2-bento-card v2-bento-third' : ''}`}
+                style={isV2 ? { borderRadius: 20, padding: 20 } : undefined}
+              >
+                <div className="insights-metric-icon-wrap" style={isV2 ? { color: 'var(--art-primary, var(--accent))' } : undefined}>
                   <Calendar size={20} />
                 </div>
                 <div className="insights-metric-info">
                   <div className="insights-metric-label">Peak Hour</div>
-                  <div className="insights-metric-value">{getPeakListeningHour()}</div>
+                  <div className={`insights-metric-value${isV2 ? ' v2-stat-mono' : ''}`}>{getPeakListeningHour()}</div>
                 </div>
               </div>
             </div>
@@ -346,16 +364,19 @@ export function ListeningInsightsView() {
             {/* Widget layout grids */}
             <div className="insights-two-col">
               {/* Left column: Top Songs */}
-              <div className="insights-widget-card">
+              <div 
+                className={`insights-widget-card${isV2 ? ' v2-surface-card v2-bento-card' : ''}`}
+                style={isV2 ? { borderRadius: 20, padding: 20 } : undefined}
+              >
                 <h3 className="insights-widget-title">
-                  <Music size={16} className="text-accent" />
+                  <Music size={16} color="var(--art-primary, var(--accent))" />
                   <span>Top Songs</span>
                 </h3>
                 <div className="insights-list">
                   {insights.top_songs.map((song, idx) => (
                     <div key={idx} className="insights-list-item">
                       <div className="insights-item-media">
-                        <div className="insights-item-rank">{idx + 1}</div>
+                        <div className={`insights-item-rank${isV2 ? ' v2-stat-mono' : ''}`}>{idx + 1}</div>
                         <div className="insights-item-info">
                           <div className="insights-item-name">{song.title}</div>
                           <div className="insights-item-sub">{song.artist}</div>
@@ -369,7 +390,7 @@ export function ListeningInsightsView() {
                         >
                           <Play size={12} fill="white" color="white" />
                         </button>
-                        <div className="insights-item-stat">{song.play_count} plays</div>
+                        <div className={`insights-item-stat${isV2 ? ' v2-stat-mono' : ''}`}>{song.play_count} plays</div>
                       </div>
                     </div>
                   ))}
@@ -382,19 +403,22 @@ export function ListeningInsightsView() {
               {/* Right column: Top Artists & Top Albums */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
                 {/* Top Artists */}
-                <div className="insights-widget-card" style={{ flex: 1 }}>
+                <div 
+                  className={`insights-widget-card${isV2 ? ' v2-surface-card v2-bento-card' : ''}`} 
+                  style={{ flex: 1, ...(isV2 ? { borderRadius: 20, padding: 20 } : {}) }}
+                >
                   <h3 className="insights-widget-title">
-                    <Headphones size={16} className="text-accent" />
+                    <Headphones size={16} color="var(--art-primary, var(--accent))" />
                     <span>Top Artists</span>
                   </h3>
                   <div className="insights-list">
                     {insights.top_artists.map((art, idx) => (
                       <div key={idx} className="insights-list-item">
                         <div className="insights-item-media">
-                          <div className="insights-item-rank">{idx + 1}</div>
+                          <div className={`insights-item-rank${isV2 ? ' v2-stat-mono' : ''}`}>{idx + 1}</div>
                           <div className="insights-item-name">{art.artist}</div>
                         </div>
-                        <div className="insights-item-stat">{art.play_count} plays</div>
+                        <div className={`insights-item-stat${isV2 ? ' v2-stat-mono' : ''}`}>{art.play_count} plays</div>
                       </div>
                     ))}
                     {insights.top_artists.length === 0 && (
@@ -404,9 +428,12 @@ export function ListeningInsightsView() {
                 </div>
 
                 {/* Top Albums */}
-                <div className="insights-widget-card" style={{ flex: 1 }}>
+                <div 
+                  className={`insights-widget-card${isV2 ? ' v2-surface-card v2-bento-card' : ''}`} 
+                  style={{ flex: 1, ...(isV2 ? { borderRadius: 20, padding: 20 } : {}) }}
+                >
                   <h3 className="insights-widget-title">
-                    <Disc size={16} className="text-accent" />
+                    <Disc size={16} color="var(--art-primary, var(--accent))" />
                     <span>Top Albums</span>
                   </h3>
                   <div className="insights-list">

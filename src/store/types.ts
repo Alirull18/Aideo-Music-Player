@@ -438,6 +438,7 @@ export interface PlayerState {
   showControlCenter: boolean;
   showSettings: boolean;
   showQueue: boolean;
+  showLyricsDrawer: boolean;
   visualizerMode: VisualizerMode;
   visualizerDecayRate: VisualizerDecayRate;
   visualizerExpanded: boolean;
@@ -568,6 +569,11 @@ export interface PlayerState {
   setScrobbleThreshold: (val: number) => void;
   toggleSettings: () => void;
   toggleQueue: () => void;
+  openQueue: () => void;
+  closeQueue: () => void;
+  toggleLyricsDrawer: () => void;
+  openLyricsDrawer: () => void;
+  closeLyricsDrawer: () => void;
   toggleScrobble: () => void;
   keepAwake: boolean;
   toggleKeepAwake: () => Promise<void>;
@@ -798,6 +804,18 @@ export interface PlayerState {
   albumArtFit: 'cover' | 'contain';
   setAlbumArtFit: (fit: 'cover' | 'contain') => void;
 
+  // Aesthetic Theme Style
+  appThemeStyle: 'legacy' | 'liquid_glass';
+  setAppThemeStyle: (style: 'legacy' | 'liquid_glass') => void;
+
+  // UI Version
+  uiVersion: 'v2' | 'v1-legacy';
+  setUiVersion: (version: 'v2' | 'v1-legacy') => void;
+
+  // Legacy UI Mode
+  legacyUiMode: boolean;
+  setLegacyUiMode: (enabled: boolean) => void;
+
   // Player Bar Design Layout
   playerBarDesign: PlayerBarDesign;
   setPlayerBarDesign: (design: PlayerBarDesign) => void;
@@ -840,11 +858,12 @@ export interface PlayerState {
   setCurrentCanvas: (canvas: CanvasResult | null) => void;
 }
 
-export type PlayerBarDesign = 'classic' | 'floating' | 'waveform' | 'minimal' | 'vinyl';
-export type AideoPageDesign = 'classic' | 'editorial' | 'command' | 'stage' | 'spotify' | 'apple';
-export type LibraryDesign = 'classic' | 'studio' | 'editorial' | 'crate' | 'ambient' | 'brutalist';
+export type UiVersion = 'v2' | 'v1-legacy';
+export type PlayerBarDesign = 'classic' | 'floating' | 'waveform' | 'minimal' | 'vinyl' | 'liquid';
+export type AideoPageDesign = 'classic' | 'editorial' | 'command' | 'stage' | 'spotify' | 'apple' | 'liquid';
+export type LibraryDesign = 'classic' | 'studio' | 'editorial' | 'crate' | 'ambient' | 'brutalist' | 'liquid';
 export type AlbumViewMode = 'classic' | 'compact' | 'editorial';
-export type TheaterModeDesign = 'stage' | 'zen' | 'studio' | 'vinyl' | 'poster' | 'scope';
+export type TheaterModeDesign = 'stage' | 'zen' | 'studio' | 'vinyl' | 'poster' | 'scope' | 'liquid';
 export type TheaterHudStyle = 'capsule' | 'master' | 'minimal' | 'analog';
 export type CanvasMode = 'off' | 'artwork' | 'backdrop' | 'both';
 

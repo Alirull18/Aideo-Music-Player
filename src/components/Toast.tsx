@@ -122,6 +122,10 @@ interface ToastCardProps {
 }
 
 function ToastCard({ toast, onDismiss }: ToastCardProps) {
+  const uiVersion = useStore(s => s.uiVersion);
+  const legacyUiMode = useStore(s => s.legacyUiMode);
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
+
   const [isPaused, setIsPaused] = useState(false);
   const [remainingTime, setRemainingTime] = useState(toast.duration);
   const startTimeRef = useRef<number>(Date.now());
@@ -198,21 +202,22 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 16, scale: 0.94 }}
+      className={`toast-card${isV2 ? ' v2-liquid-glass' : ''}`}
+      initial={{ opacity: 0, y: isV2 ? 12 : 16, scale: isV2 ? 0.96 : 0.94 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.92, y: 8 }}
-      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      exit={{ opacity: 0, scale: isV2 ? 0.96 : 0.92, y: 8 }}
+      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       style={{
         width: 340,
         maxWidth: 'calc(100vw - 32px)',
-        background: 'var(--toast-bg, rgba(18, 18, 24, 0.92))',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
-        border: `1px solid ${accentBorder}`,
-        borderRadius: 14,
-        boxShadow: `0 14px 40px rgba(0, 0, 0, 0.4), ${accentGlow}`,
+        background: isV2 ? undefined : 'var(--toast-bg, rgba(18, 18, 24, 0.92))',
+        backdropFilter: isV2 ? undefined : 'blur(20px)',
+        WebkitBackdropFilter: isV2 ? undefined : 'blur(20px)',
+        border: isV2 ? 'none' : `1px solid ${accentBorder}`,
+        borderRadius: isV2 ? 20 : 14,
+        boxShadow: isV2 ? undefined : `0 14px 40px rgba(0, 0, 0, 0.4), ${accentGlow}`,
         overflow: 'hidden',
         pointerEvents: 'auto',
         position: 'relative',
@@ -348,6 +353,10 @@ function ToastCard({ toast, onDismiss }: ToastCardProps) {
 }
 
 export function ToastContainer() {
+  const uiVersion = useStore(s => s.uiVersion);
+  const legacyUiMode = useStore(s => s.legacyUiMode);
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
+
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [bufferingState, setBufferingState] = useState<{ title: string; artist: string } | null>(null);
   const bufferingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -536,20 +545,21 @@ export function ToastContainer() {
           <motion.div
             key="stream-buffering-card"
             layout
-            initial={{ opacity: 0, y: 16, scale: 0.94 }}
+            className={`toast-card${isV2 ? ' v2-liquid-glass' : ''}`}
+            initial={{ opacity: 0, y: isV2 ? 12 : 16, scale: isV2 ? 0.96 : 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.94 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            exit={{ opacity: 0, y: 12, scale: isV2 ? 0.96 : 0.94 }}
+            transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
             style={{
               width: 340,
               maxWidth: 'calc(100vw - 32px)',
-              background: 'var(--toast-bg, rgba(18, 18, 24, 0.92))',
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
-              border: '1px solid rgba(139, 92, 246, 0.4)',
-              borderRadius: 14,
+              background: isV2 ? undefined : 'var(--toast-bg, rgba(18, 18, 24, 0.92))',
+              backdropFilter: isV2 ? undefined : 'blur(20px)',
+              WebkitBackdropFilter: isV2 ? undefined : 'blur(20px)',
+              border: isV2 ? 'none' : '1px solid rgba(139, 92, 246, 0.4)',
+              borderRadius: isV2 ? 20 : 14,
               padding: '14px 16px',
-              boxShadow: '0 14px 40px rgba(0,0,0,0.4), 0 0 20px rgba(139, 92, 246, 0.1)',
+              boxShadow: isV2 ? undefined : '0 14px 40px rgba(0,0,0,0.4), 0 0 20px rgba(139, 92, 246, 0.1)',
               pointerEvents: 'auto',
               display: 'flex',
               flexDirection: 'column',

@@ -10,7 +10,11 @@ import { KaraokeActiveLine } from './KaraokeActiveLine';
 
 interface SearchResult { id: string; title: string; artist: string; source: string; content_id?: string; raw_lrc?: string; duration?: number; }
 
-export function LyricsPanel() {
+export interface LyricsPanelProps {
+  floating?: boolean;
+}
+
+export function LyricsPanel({ floating = false }: LyricsPanelProps = {}) {
   const {
     currentTrack, lyrics, lyricOffset, lyricStatus, lyricsDisplayMode,
     setLyricsDisplayMode, seek, adjustLyricOffset, setLyricOffset, saveLyrics,
@@ -20,7 +24,12 @@ export function LyricsPanel() {
     toggleDesktopLyricsLocked,
     playbackPositionSecs,
     playbackStatus,
-    playbackCurrentTrack
+    playbackCurrentTrack,
+    uiVersion,
+    legacyUiMode,
+    showLyricsDrawer,
+    closeLyricsDrawer,
+    openQueue,
   } = useStore(useShallow(s => ({
     currentTrack: s.currentTrack,
     lyrics: s.lyrics,
@@ -49,7 +58,13 @@ export function LyricsPanel() {
     toggleDesktopLyrics: s.toggleDesktopLyrics,
     desktopLyricsLocked: s.desktopLyricsLocked,
     toggleDesktopLyricsLocked: s.toggleDesktopLyricsLocked,
+    uiVersion: s.uiVersion,
+    legacyUiMode: s.legacyUiMode,
+    showLyricsDrawer: s.showLyricsDrawer,
+    closeLyricsDrawer: s.closeLyricsDrawer,
+    openQueue: s.openQueue,
   })));
+  const isV2 = uiVersion === 'v2' || (!legacyUiMode && uiVersion !== 'v1-legacy');
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const handleTranslateClick = async () => {
@@ -134,7 +149,9 @@ export function LyricsPanel() {
     if (el) {
       const container = scrollRef.current;
       const targetTop = el.offsetTop - (container.clientHeight / 2) + (el.clientHeight / 2);
-      container.scrollTo({ top: targetTop, behavior: 'smooth' });
+      if (typeof container.scrollTo === 'function') {
+        container.scrollTo({ top: targetTop, behavior: 'smooth' });
+      }
     }
   }, [activeIdx, userScrolling, lyricsDisplayMode]);
 
@@ -283,8 +300,8 @@ export function LyricsPanel() {
     } finally { setSearching(false); }
   };
 
-  return (
-    <div className="np-right">
+  const renderLyricsContent = () => (
+    <>
       {/* Header / Toolbar */}
       <AnimatePresence initial={false}>
         {showLyricsHeader ? (
@@ -497,7 +514,9 @@ export function LyricsPanel() {
                       const el = container.querySelector(`[data-idx="${i}"]`) as HTMLElement | null;
                       if (el) {
                         const targetTop = el.offsetTop - (container.clientHeight / 2) + (el.clientHeight / 2);
-                        container.scrollTo({ top: targetTop, behavior: 'smooth' });
+                        if (typeof container.scrollTo === 'function') {
+                          container.scrollTo({ top: targetTop, behavior: 'smooth' });
+                        }
                       }
                     }
                   }
@@ -606,6 +625,158 @@ export function LyricsPanel() {
           </div>
         )}
       </AnimatePresence>
+    </>
+  );
+
+  if (floating) {
+    return (
+      <AnimatePresence>
+        {showLyricsDrawer && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeLyricsDrawer}
+              style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 4000,
+              }}
+            />
+
+            {/* Floating Lyrics Drawer */}
+            <motion.div
+              className={`lyrics-panel floating-lyrics-drawer${isV2 ? ' v2-liquid-glass' : ''}`}
+              initial={isV2 ? { x: '100%', opacity: 0 } : { y: '100%', opacity: 0.5 }}
+              animate={isV2 ? { x: 0, opacity: 1 } : { y: 0, opacity: 1 }}
+              exit={isV2 ? { x: '100%', opacity: 0 } : { y: '100%', opacity: 0.5 }}
+              transition={isV2 ? { type: 'spring', damping: 26, stiffness: 220 } : { type: 'spring', damping: 25, stiffness: 200 }}
+              style={isV2 ? {
+                position: 'fixed',
+                top: 16,
+                right: 16,
+                bottom: 102,
+                width: 360,
+                borderRadius: 22,
+                zIndex: 4001,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+              } : {
+                position: 'fixed',
+                bottom: 'calc(var(--player-h, 96px) + 12px)',
+                right: 24,
+                width: 400,
+                maxHeight: '60vh',
+                backdropFilter: 'blur(16px)',
+                border: '1px solid var(--glass-border)',
+                borderRadius: 12,
+                zIndex: 4001,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden'
+              }}
+            >
+              {/* Header */}
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: isV2 ? '16px 18px' : '16px 20px',
+                borderBottom: isV2 ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid var(--glass-border)',
+                background: isV2 ? 'transparent' : 'var(--glass)'
+              }}>
+                {isV2 ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'rgba(255, 255, 255, 0.08)', borderRadius: 9999, padding: 3 }}>
+                    <button
+                      onClick={openQueue}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: 'var(--text-dim, rgba(255, 255, 255, 0.6))',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        padding: '5px 14px',
+                        borderRadius: 9999,
+                        cursor: 'pointer',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      Queue
+                    </button>
+                    <button
+                      style={{
+                        border: 'none',
+                        background: 'rgba(255, 255, 255, 0.18)',
+                        color: '#ffffff',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        padding: '5px 14px',
+                        borderRadius: 9999,
+                        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.25)',
+                        cursor: 'default',
+                      }}
+                    >
+                      Lyrics
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <h3 style={{ margin: 0, fontSize: 16 }}>Lyrics</h3>
+                    <button 
+                      onClick={openQueue}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--accent, #6366f1)',
+                        fontSize: 12,
+                        cursor: 'pointer',
+                        padding: 0
+                      }}
+                    >
+                      Switch to Queue
+                    </button>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <button
+                    className="modal-close"
+                    onClick={closeLyricsDrawer}
+                    style={{
+                      background: isV2 ? 'rgba(255, 255, 255, 0.06)' : undefined,
+                      border: 'none',
+                      borderRadius: 9999,
+                      width: 28,
+                      height: 28,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      color: 'var(--text, #fff)'
+                    }}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Lyrics Content */}
+              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', position: 'relative' }}>
+                {renderLyricsContent()}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    );
+  }
+
+  return (
+    <div className={`np-right${isV2 ? ' v2-liquid-glass' : ''}`}>
+      {renderLyricsContent()}
     </div>
   );
 }

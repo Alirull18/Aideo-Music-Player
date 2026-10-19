@@ -137,7 +137,9 @@ function KaraokeActiveLineComponent({
               className={className || 'lyric-word'}
               style={{
                 '--word-progress': progressStr,
+                filter: progress > 0 ? 'drop-shadow(0 0 12px rgba(255, 255, 255, 0.45)) drop-shadow(0 0 22px rgba(var(--accent-rgb, 139, 92, 246), 0.55))' : undefined,
                 whiteSpace: 'pre',
+                transition: 'filter 0.25s cubic-bezier(0.2, 0, 0, 1)',
               } as React.CSSProperties}
             >
               {rawText}
@@ -156,6 +158,8 @@ function KaraokeActiveLineComponent({
               className={className || 'lyric-word'}
               style={{
                 '--word-progress': progressStr,
+                filter: progress > 0 ? 'drop-shadow(0 0 12px rgba(255, 255, 255, 0.45)) drop-shadow(0 0 22px rgba(var(--accent-rgb, 139, 92, 246), 0.55))' : undefined,
+                transition: 'filter 0.25s cubic-bezier(0.2, 0, 0, 1)',
               } as React.CSSProperties}
             >
               {coreText}
