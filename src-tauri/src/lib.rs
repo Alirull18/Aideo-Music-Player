@@ -1215,7 +1215,7 @@ pub fn verify_authorized_library_track(conn: &rusqlite::Connection, path: &str) 
         }
     }
 
-    if !registered_dirs.is_empty() && !is_contained {
+    if !is_contained {
         let track_in_db: bool = conn
             .query_row(
                 "SELECT 1 FROM tracks WHERE path = ?1 LIMIT 1",
@@ -2598,11 +2598,16 @@ fn get_playback_status(state: State<'_, AppState>) -> Result<serde_json::Value, 
         requested_bit_perfect,
         volume_val,
     );
+    let playback_telemetry = safe_lock(&player.playback_telemetry).clone();
     
     Ok(serde_json::json!({
         "status": status_enum,
         "current_track": *safe_lock(&player.current_track),
         "position_secs": position_val,
+        "attempt_id": playback_telemetry.attempt_id,
+        "is_buffering": playback_telemetry.is_buffering,
+        "source_format": playback_telemetry.source_format,
+        "decoder_format": playback_telemetry.decoder_format,
         "volume": volume_val,
         "exclusive": requested_exclusive,
         "bit_perfect": requested_bit_perfect,
@@ -3855,6 +3860,26 @@ mod library_open_failure_tests {
         assert!(message.contains("C:/Users/me/AppData/aideo.db"));
         assert!(message.contains("has not been changed"));
         assert!(message.contains("nothing you do now will be saved"));
+    }
+}
+
+#[cfg(test)]
+mod library_write_authorization_tests {
+    #[test]
+    fn fresh_library_rejects_unregistered_files_but_allows_roots_and_explicit_tracks() {
+        let conn = crate::db::init_db(":memory:").unwrap();
+        let root = std::env::temp_dir().join(format!("aideo-auth-{}", rand::random::<u64>()));
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("tone.wav");
+        std::fs::write(&file, b"disposable authorization fixture").unwrap();
+        let path = file.to_string_lossy();
+        assert!(super::verify_authorized_library_track(&conn, &path).is_err());
+        conn.execute("INSERT INTO tracks(path) VALUES (?1)", [path.as_ref()]).unwrap();
+        assert_eq!(super::verify_authorized_library_track(&conn, &path).unwrap(), dunce::canonicalize(&file).unwrap());
+        conn.execute("DELETE FROM tracks", []).unwrap();
+        conn.execute("INSERT INTO library_directories(path) VALUES (?1)", [root.to_string_lossy().as_ref()]).unwrap();
+        assert!(super::verify_authorized_library_track(&conn, &path).is_ok());
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
 

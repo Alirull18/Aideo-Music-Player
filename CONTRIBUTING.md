@@ -34,6 +34,8 @@ tokens or client secrets.
 | Addons (host side) | `src-tauri/src/addons/` |
 | Addons (servers, SDK, example) | `addons-sdk/` |
 | Docs | `docs/` |
+| Documentation index | [docs/README.md](docs/README.md) |
+| Roadmap and technical debt | [`docs/development/AIDEO_ROADMAP.md`](docs/development/AIDEO_ROADMAP.md), [`docs/development/TECHDEBT.md`](docs/development/TECHDEBT.md) |
 
 Two rules that regularly bite:
 

@@ -8,7 +8,7 @@ import { Sparkles, History, Compass, Play, Pause, Music, Star, Moon, Download, C
 import { YoutubeMix } from '../store/types';
 import './aideo/home.css';
 
-import { classifyDiscoveryPlayback, pathsEqual, baseName, parseDuration } from '../utils';
+import { classifyDiscoveryPlayback, pathsEqual, baseName, parseDuration, fmt } from '../utils';
 import { foldSearchText, simplifyPunctuation } from '../utils/searchParser';
 import { UnifiedSearchResults } from './UnifiedSearchResults';
 import { catalogTrack, groupRecordings, searchSources, extractPrimaryArtist, type SourceSearch } from '../utils/unifiedSources';
@@ -27,11 +27,6 @@ const HUB_MAX_RETRIES = 2;
 
 let rankedHubCache: { context: string; time: number; data: DiscoveryHubData } | undefined;
 
-// Format track duration
-function fmt(s: number | null) {
-  if (!s || isNaN(s) || s < 0) return '0:00';
-  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-}
 
 
 // Format large stats numbers
@@ -692,10 +687,7 @@ export function AideoView() {
     });
 
     try {
-      await searchSources(q, {
-        youtube: appMode !== 'local',
-        addons: appMode !== 'local' ? addons.map(a => a.id) : [],
-      }, result => {
+      await searchSources(q, musicSearchOptions(appMode, addons), result => {
         if (request === unifiedSearchRequest.current) setUnifiedResult(result);
       });
     } catch (err) {

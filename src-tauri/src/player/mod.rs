@@ -11,6 +11,10 @@ fn silence_while_arming<T: Default + Copy>(arming: bool, data: &mut [T]) -> bool
     arming
 }
 
+
+fn muted_transport_samples(paused: bool, available: usize, requested: usize, channels: usize) -> usize {
+    if paused { 0 } else { (available / channels).min(requested / channels) * channels }
+}
 fn acknowledge_stop_arm() {
     if let Some(ack) = safe_lock(&STOP_ARM_ACK).take() {
         if !STOP_ARM_TIMED_OUT.load(Ordering::SeqCst) {
@@ -433,6 +437,7 @@ pub struct Player {
     pub file_ch: Arc<AtomicU8>,
     pub file_format: Arc<Mutex<Option<String>>>,
     pub effective_audio_path: Arc<EffectiveAudioPathState>,
+    pub playback_telemetry: Arc<Mutex<telemetry::PlaybackTelemetry>>,
     pub db_pool: Option<crate::db::DbPool>,
 }
 
@@ -541,6 +546,7 @@ impl Player {
         let file_ch = Arc::new(AtomicU8::new(0));
         let file_format = Arc::new(Mutex::new(None::<String>));
         let effective_audio_path = Arc::new(EffectiveAudioPathState::new());
+        let playback_telemetry = Arc::new(Mutex::new(telemetry::PlaybackTelemetry::default()));
 
         let cp = Arc::clone(&current_process);
         let s = Arc::clone(&status);
@@ -562,6 +568,7 @@ impl Player {
         let fc = Arc::clone(&file_ch);
         let fmt = Arc::clone(&file_format);
         let audio_path = Arc::clone(&effective_audio_path);
+        let playback_state = Arc::clone(&playback_telemetry);
 
         // Enforce strict 5.0 GB cache limit & cleanup orphaned temp files on startup
         enforce_cache_size_limit();
@@ -617,10 +624,10 @@ impl Player {
         let cmd_tx_clone = cmd_tx.clone();
         thread::Builder::new()
             .name("player".into())
-            .spawn(move || player_loop(cmd_rx, cmd_tx_clone, s, c, p, v, exc, bp, dr, ca, dsp, dev, qt, cp, app, fft_tx, ds, fr, fc, fmt, audio_path))
+            .spawn(move || player_loop(cmd_rx, cmd_tx_clone, s, c, p, v, exc, bp, dr, ca, dsp, dev, qt, cp, app, fft_tx, ds, fr, fc, fmt, audio_path, playback_state))
             .expect("Failed to spawn player thread");
 
-        Player { cmd_tx, status, current_track, position_secs, volume, exclusive_mode, dsp_state, target_device, preferred_device, queue, app_handle, current_process, ffmpeg_path, bit_perfect, current_dev_rate, cache, decode_shutdown, file_rate, file_ch, file_format, effective_audio_path, db_pool: None }
+        Player { cmd_tx, status, current_track, position_secs, volume, exclusive_mode, dsp_state, target_device, preferred_device, queue, app_handle, current_process, ffmpeg_path, bit_perfect, current_dev_rate, cache, decode_shutdown, file_rate, file_ch, file_format, effective_audio_path, playback_telemetry, db_pool: None }
     }
 
     pub fn is_bit_perfect_verified(&self) -> bool {
@@ -673,8 +680,9 @@ impl Player {
         );
         let is_bit_perfect = self.is_bit_perfect_verified();
 
-        let src_rate = self.file_rate.load(Ordering::Relaxed);
-        let src_ch = self.file_ch.load(Ordering::Relaxed);
+        let source = safe_lock(&self.playback_telemetry).source_format.clone();
+        let src_rate = source.sample_rate;
+        let src_ch = source.channels;
         let out_rate = self.current_dev_rate.load(Ordering::Relaxed);
 
         let device_name = safe_lock(&self.target_device)
@@ -697,10 +705,10 @@ impl Player {
             .as_ref()
             .cloned()
             .unwrap_or_else(|| "Source Stream".to_string());
-        let bit_depth_str = effective_path.source.bits_per_sample
-            .or(effective_path.source.valid_bits_per_sample)
+        let bit_depth_str = source.bits_per_sample
+            .or(source.valid_bits_per_sample)
             .map(|b| format!("{}-bit", b))
-            .unwrap_or_else(|| "16/24-bit".to_string());
+            .unwrap_or_else(|| "Unknown".to_string());
         let stage1 = SignalPathStage {
             stage_id: "source".to_string(),
             title: "Source Format".to_string(),
@@ -708,7 +716,7 @@ impl Player {
             status: if is_bit_perfect { "bit-perfect".to_string() } else { "lossless".to_string() },
             details: vec![
                 ("Sample Rate".to_string(), if src_rate > 0 { format!("{} Hz", src_rate) } else { "Unknown".to_string() }),
-                ("Channels".to_string(), if src_ch == 1 { "1 (Mono)".to_string() } else if src_ch == 2 { "2 (Stereo)".to_string() } else if src_ch > 0 { format!("{} Channels", src_ch) } else { "Stereo (2.0)".to_string() }),
+                ("Channels".to_string(), if src_ch == 1 { "1 (Mono)".to_string() } else if src_ch == 2 { "2 (Stereo)".to_string() } else if src_ch > 0 { format!("{} Channels", src_ch) } else { "Unknown".to_string() }),
                 ("Bit Depth".to_string(), bit_depth_str),
             ],
         };
@@ -891,6 +899,7 @@ fn player_loop(
     file_ch: Arc<AtomicU8>,
     file_format: Arc<Mutex<Option<String>>>,
     effective_audio_path: Arc<EffectiveAudioPathState>,
+    playback_telemetry: Arc<Mutex<telemetry::PlaybackTelemetry>>,
 ) {
     let mut next_track: Option<(String, f64, Option<String>)> = None;
     let mut stream_session: Option<ActiveStreamSession> = None;
@@ -949,6 +958,11 @@ fn player_loop(
                     abort_inactive_stream_downloads(None);
                     stream_session = None;
                     effective_audio_path.reset();
+                    *safe_lock(&playback_telemetry) = telemetry::PlaybackTelemetry::default();
+                    file_rate.store(0, Ordering::Relaxed);
+                    file_ch.store(0, Ordering::Relaxed);
+                    *safe_lock(&file_format) = None;
+                    position_secs.store(0.0f64.to_bits(), Ordering::Relaxed);
                     status.store(0, Ordering::Relaxed); // 0 = Stopped
                     let mut ct = safe_lock(&current_track);
                     *ct = None;
@@ -961,6 +975,10 @@ fn player_loop(
                     let _ = cmd_tx.send(deferred);
                 }
 
+                safe_lock(&playback_telemetry).begin(attempt_id.clone());
+                file_rate.store(0, Ordering::Relaxed);
+                file_ch.store(0, Ordering::Relaxed);
+                *safe_lock(&file_format) = None;
                 {
                     // A different track re-arms the exclusive failure budget;
                     // same-track rebuilds (toggle/seek/error) must NOT reset it.
@@ -980,7 +998,7 @@ fn player_loop(
                 effective_audio_path.reset();
 
                 let ffmpeg_path = find_ffmpeg_path();
-                let (next, session) = play_file(&path, start_pos, attempt_id.clone(), Arc::clone(&status), Arc::clone(&current_track), Arc::clone(&position_secs), Arc::clone(&volume), Arc::clone(&exclusive_mode), Arc::clone(&bit_perfect), Arc::clone(&current_dev_rate), Arc::clone(&cache), Arc::clone(&dsp_state), Arc::clone(&target_device), Arc::clone(&queue), Arc::clone(&current_process), cmd_tx.clone(), &rx, &app_handle, &fft_tx, &ffmpeg_path, Arc::clone(&decode_shutdown), Arc::clone(&file_rate), Arc::clone(&file_ch), Arc::clone(&file_format), Arc::clone(&effective_audio_path), stream_session.take());
+                let (next, session) = play_file(&path, start_pos, attempt_id.clone(), Arc::clone(&status), Arc::clone(&current_track), Arc::clone(&position_secs), Arc::clone(&volume), Arc::clone(&exclusive_mode), Arc::clone(&bit_perfect), Arc::clone(&current_dev_rate), Arc::clone(&cache), Arc::clone(&dsp_state), Arc::clone(&target_device), Arc::clone(&queue), Arc::clone(&current_process), cmd_tx.clone(), &rx, &app_handle, &fft_tx, &ffmpeg_path, Arc::clone(&decode_shutdown), Arc::clone(&file_rate), Arc::clone(&file_ch), Arc::clone(&file_format), Arc::clone(&effective_audio_path), Arc::clone(&playback_telemetry), stream_session.take());
                 next_track = next;
                 acknowledge_stop_arm();
                 stream_session = session;
@@ -989,6 +1007,10 @@ fn player_loop(
                     finish_stop_arm();
                     stream_session = None;
                     effective_audio_path.reset();
+                    *safe_lock(&playback_telemetry) = telemetry::PlaybackTelemetry::default();
+                    file_rate.store(0, Ordering::Relaxed);
+                    file_ch.store(0, Ordering::Relaxed);
+                    *safe_lock(&file_format) = None;
                     status.store(0, Ordering::Relaxed); // 0 = Stopped
                     let mut ct = safe_lock(&current_track);
                     *ct = None;
@@ -1001,6 +1023,10 @@ fn player_loop(
                 abort_inactive_stream_downloads(None);
                 stream_session = None;
                 effective_audio_path.reset();
+                *safe_lock(&playback_telemetry) = telemetry::PlaybackTelemetry::default();
+                file_rate.store(0, Ordering::Relaxed);
+                file_ch.store(0, Ordering::Relaxed);
+                *safe_lock(&file_format) = None;
                 status.store(0, Ordering::Relaxed);
                 let mut ct = safe_lock(&current_track);
                 *ct = None;
@@ -1033,6 +1059,10 @@ fn player_loop(
                         }));
                         abort_background_downloads();
                         effective_audio_path.reset();
+                        *safe_lock(&playback_telemetry) = telemetry::PlaybackTelemetry::default();
+                        file_rate.store(0, Ordering::Relaxed);
+                        file_ch.store(0, Ordering::Relaxed);
+                        *safe_lock(&file_format) = None;
                         status.store(0, Ordering::Relaxed);
                         let mut ct = safe_lock(&current_track);
                         *ct = None;
@@ -1043,7 +1073,7 @@ fn player_loop(
                     RestartAction::Retry { delay_ms, next_count } => {
                         consecutive_stream_restarts = next_count;
                         std::thread::sleep(std::time::Duration::from_millis(delay_ms));
-                        next_track = Some((path, pos, None));
+                        next_track = Some((path, pos, safe_lock(&playback_telemetry).attempt_id.clone()));
                     }
                 }
             }
@@ -2255,6 +2285,7 @@ fn play_file(
     file_ch_out: Arc<AtomicU8>,
     file_format_out: Arc<Mutex<Option<String>>>,
     effective_audio_path: Arc<EffectiveAudioPathState>,
+    playback_telemetry: Arc<Mutex<telemetry::PlaybackTelemetry>>,
     mut existing_session: Option<ActiveStreamSession>,
 ) -> (Option<(String, f64, Option<String>)>, Option<ActiveStreamSession>) {
     let _stop_arm_ack = StopArmAckOnDrop;
@@ -2325,8 +2356,9 @@ fn play_file(
         if let Ok(res) = rx_decoder.try_recv() {
             match res {
                 Ok(i) => {
-                    file_rate_out.store(i.file_rate as u32, Ordering::Relaxed);
-                    file_ch_out.store(i.file_ch as u8, Ordering::Relaxed);
+                    file_rate_out.store(i.source_format.sample_rate, Ordering::Relaxed);
+                    file_ch_out.store(i.source_format.channels as u8, Ordering::Relaxed);
+                    safe_lock(&playback_telemetry).source_format = i.source_format.clone();
                     *safe_lock(&file_format_out) = Some(detect_format_from_path(path));
                     break i;
                 }
@@ -2423,6 +2455,7 @@ fn play_file(
     let source_sample_format = info.source_sample_format.clone();
     let source_bits_per_sample = info.source_bits_per_sample;
     let source_channel_mask = info.source_channel_mask;
+    let source_format_snapshot = info.source_format;
     let track_id = info.track_id;
     let mut format = info.format;
     let mut decoder = info.decoder;
@@ -2493,8 +2526,7 @@ fn play_file(
             file_rate = cached.file_rate;
             file_ch = cached.file_ch;
             time_base = cached.time_base;
-            file_rate_out.store(file_rate as u32, Ordering::Relaxed);
-            file_ch_out.store(file_ch as u8, Ordering::Relaxed);
+            // Cached PCM dimensions are decoder internals, not the original source descriptor.
             kill_current_process(&current_process);
             let sd = match &*old_shutdown {
                 Some(s) => Arc::clone(s),
@@ -2680,7 +2712,7 @@ fn play_file(
         false
     };
 
-    let source_format_snapshot = AudioFormatSnapshot {
+    safe_lock(&playback_telemetry).decoder_format = AudioFormatSnapshot {
         sample_rate: file_rate as u32,
         channels: file_ch as u16,
         sample_format: source_sample_format,
@@ -2821,10 +2853,7 @@ fn play_file(
                     let target_gain = resolve_stream_volume(is_bp, paused, user_vol);
 
                     if current_gain == 0.0 && target_gain == 0.0 {
-                        if !paused {
-                            let frames = cons.len() / ch_count;
-                            cons.discard(frames.min(data.len() / ch_count) * ch_count);
-                        }
+                        cons.discard(muted_transport_samples(paused, cons.len(), data.len(), ch_count));
                         data.fill(0.0);
                         audio_path_cb.meter.record(std::iter::once(0.0));
                         return;
@@ -2986,6 +3015,7 @@ fn play_file(
                         let target_gain = resolve_stream_volume(is_bp, paused, user_vol);
 
                         if current_gain == 0.0 && target_gain == 0.0 {
+                            cons.discard(muted_transport_samples(paused, cons.len(), data.len(), ch_count));
                             data.fill(0.0);
                             underruns_cb.meter.record(std::iter::once(0.0));
                             return;
@@ -3074,6 +3104,7 @@ fn play_file(
                         let target_gain = resolve_stream_volume(is_bp, paused, user_vol);
 
                         if current_gain == 0.0 && target_gain == 0.0 {
+                            cons.discard(muted_transport_samples(paused, cons.len(), data.len(), ch_count));
                             data.fill(0);
                             underruns_cb.meter.record(std::iter::once(0.0));
                             return;
@@ -3170,6 +3201,7 @@ fn play_file(
                         let target_gain = if paused { 0.0 } else { vol };
 
                         if current_gain == 0.0 && target_gain == 0.0 {
+                            cons.discard(muted_transport_samples(paused, cons.len(), data.len(), ch_count));
                             data.fill(0);
                             underruns_cb.meter.record(std::iter::once(0.0));
                             return;
@@ -3347,6 +3379,7 @@ fn play_file(
                             let target_gain = if paused { 0.0 } else { vol };
 
                             if current_gain == 0.0 && target_gain == 0.0 {
+                                cons.discard(muted_transport_samples(paused, cons.len(), d.len(), ch_count));
                                 d.fill(0.0);
                                 underruns_cb.meter.record(std::iter::once(0.0));
                                 return;
@@ -3422,6 +3455,7 @@ fn play_file(
                             let target_gain = if paused { 0.0 } else { vol };
 
                             if current_gain == 0.0 && target_gain == 0.0 {
+                                cons.discard(muted_transport_samples(paused, cons.len(), d.len(), ch_count));
                                 d.fill(0);
                                 underruns_cb.meter.record(std::iter::once(0.0));
                                 return;
@@ -4100,6 +4134,7 @@ fn play_file(
         // EMIT GATED READINESS EVENT: Decoder has verified audio frames available for output
         if !playback_ready_emitted && !pending[0].is_empty() {
             playback_ready_emitted = true;
+            safe_lock(&playback_telemetry).is_buffering = false;
             let _ = app_handle.emit("playback-ready", serde_json::json!({
                 "attempt_id": attempt_id.as_deref().unwrap_or(""),
                 "path": path,

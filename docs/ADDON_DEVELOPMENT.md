@@ -199,3 +199,14 @@ Prefer an [external addon](#quick-start) unless the adapter needs to live here.
 6. **Run the full gate** (see [CONTRIBUTING.md](../CONTRIBUTING.md#before-you-open-a-pull-request)).
 
 Changes to how the host talks to addons live in `src-tauri/src/addons/`. Those need a Rust test that locks the behavior in.
+
+## Independent native acceptance
+
+Build an isolated unsigned acceptance app, then run the fixture against the bundled executable:
+
+```sh
+npx tauri build --debug --bundles nsis --config scripts/native-acceptance.conf.json --no-sign --ci
+node scripts/check-native-addons.mjs --exe src-tauri/target/debug/aideo.exe
+```
+
+The runner refuses an existing acceptance profile, checks the native app identifier/profile before mutation, and uses a random independent add-on ID with a local HTTP server. It verifies malformed responses, installation, search, disable/restart/re-enable, keyring persistence, playback/seek/source switching, native source descriptors, provider outage recovery, full-track completion and removal. Audio starts muted. Only its disposable `com.alirul.aideo-acceptance` profile and temporary files are removed. `--inspect` pauses before cleanup for native UI checks; create the printed `continue` file when finished. Do not launch the app while NSIS is packaging its executable, because Windows file sharing can block packaging.

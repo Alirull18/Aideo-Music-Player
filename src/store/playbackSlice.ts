@@ -13,7 +13,6 @@ import { isRetiredCloudTrack, RETIRED_PROVIDER_MESSAGE } from './retiredProvider
 import { sampleListening, resetListeningBaseline, markListeningEnd } from '../utils/recommendations';
 
 let isPolling = false;
-let bufferingProbe: { key: string; pos: number; at: number } | null = null;
 let dspThrottleTimeout: any = null;
 let lastDspInvokeTime = 0;
 let pendingDspState: any = null;
@@ -823,29 +822,13 @@ export const createPlaybackSlice: StateCreator<PlayerState, [], [], any> = (set,
         || get().playback.current_track !== state.playback.current_track
         || get().playback.attempt_id !== state.playback.attempt_id) return;
       if (!status) return;
+      if (status.current_track && state.playback.attempt_id && status.attempt_id !== state.playback.attempt_id) return;
       const lastStopTime = get().playback.last_stop_time;
       if (lastStopTime && Date.now() - lastStopTime < 3000
         && get().playback.status === 'Stopped' && status.status === 'Playing') return;
       if (get().currentTrack?.source_context && ((get().playback.is_buffering && status.status === 'Stopped') || get().playbackError)) return;
-      if (get().currentAttemptId && get().playback.is_buffering) {
-        // "Buffering" is normally cleared by the backend's playback-ready event. If that event is missed
-        // or filtered, the spinner would stay forever while sound plays, so also accept proof from the
-        // backend itself: the same track is Playing and its position advanced between two polls.
-        const live = get().playback;
-        const proofKey = `${live.attempt_id ?? ''}|${live.current_track ?? ''}`;
-        const advanced = status.status === 'Playing' && typeof status.position_secs === 'number'
-          && status.current_track && live.current_track && pathsEqual(status.current_track, live.current_track)
-          && bufferingProbe?.key === proofKey && Date.now() - bufferingProbe.at < 3000 && status.position_secs > bufferingProbe.pos + 0.15;
-        if (advanced) {
-          bufferingProbe = null;
-          set(s => ({ playback: { ...s.playback, is_buffering: false } }));
-          window.dispatchEvent(new CustomEvent('ui-stream-buffering', { detail: { active: false } }));
-        } else {
-          bufferingProbe = { key: proofKey, pos: typeof status.position_secs === 'number' ? status.position_secs : 0, at: Date.now() };
-          return;
-        }
-      } else {
-        bufferingProbe = null;
+      if (get().playback.is_buffering && status.is_buffering === false) {
+        window.dispatchEvent(new CustomEvent('ui-stream-buffering', { detail: { active: false } }));
       }
 
       const prevTrack = get().playback.current_track;
@@ -959,32 +942,8 @@ export const createPlaybackSlice: StateCreator<PlayerState, [], [], any> = (set,
       }
 
       const currentPlayback = get().playback;
-      const sinceSeek = Date.now() - (currentPlayback.last_seek_time || 0);
-      const sinceSkip = Date.now() - (currentPlayback.last_skip_time || 0);
       const rawBackendPos = status.position_secs;
 
-      if (currentPlayback.is_buffering && rawBackendPos > 0) {
-        status.is_buffering = false;
-      }
-      if (currentPlayback.is_buffering && (rawBackendPos === 0 || rawBackendPos === undefined)) {
-        status.position_secs = currentPlayback.position_secs || 0;
-      } else if (sinceSeek < 1500 || sinceSkip < 1500) {
-        status.position_secs = currentPlayback.position_secs;
-      } else if (
-        status.status === 'Playing' &&
-        currentPlayback.status === 'Playing' &&
-        typeof currentPlayback.position_secs === 'number' &&
-        typeof status.position_secs === 'number'
-      ) {
-        // Monotonic reconciliation:
-        // When playing, the displayed position must not snap backward due to ring buffer
-        // latency, decode batching, or clock drift (up to 5.0 seconds).
-        // If diff exceeds 5.0 seconds, this is a genuine large external seek/jump and is accepted.
-        const diff = currentPlayback.position_secs - status.position_secs;
-        if (diff > 0 && diff <= 5.0) {
-          status.position_secs = currentPlayback.position_secs;
-        }
-      }
 
       status.backend_position_secs = rawBackendPos;
 
@@ -994,6 +953,10 @@ export const createPlaybackSlice: StateCreator<PlayerState, [], [], any> = (set,
       if (
         statusChanged ||
         audioPathChanged ||
+        currentPlayback.is_buffering !== status.is_buffering ||
+        currentPlayback.backend_position_secs !== rawBackendPos ||
+        JSON.stringify(currentPlayback.source_format) !== JSON.stringify(status.source_format) ||
+        JSON.stringify(currentPlayback.decoder_format) !== JSON.stringify(status.decoder_format) ||
         Math.abs((currentPlayback.position_secs || 0) - (status.position_secs || 0)) >= 0.1 ||
         currentPlayback.volume !== status.volume
       ) {

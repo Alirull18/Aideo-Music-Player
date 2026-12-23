@@ -13,11 +13,11 @@ Released on 7 October 2026. This version collects the adaptive recommendation an
 - Listening Insights records the native bit-perfect contract correctly and refreshes after playback events. Inspector Peak/Headroom readings poll only while visible; they measure sample peak.
 - Playback restart diagnostics retain the recovery reason. Shared DSP shortcuts prevent duplicate handling. Frontend tests are included in the local CI workflow.
 
-Further audio, state, AutoEQ and interface corrections included since v0.9.11 are recorded in the [version history](../VERSIONS.md).
+Further audio, state, AutoEQ and interface corrections included since v0.9.11 are recorded in the [version history](../../VERSIONS.md).
 
 ## Where work stands
 
-Implementation and local validation were completed before this version bump. The 5 October verification record reports 1,372 frontend tests and 436 native tests passing, with five native tests ignored, plus successful typecheck, Cargo check and frontend build. See [the validation record](reliability-validation.md) for the checkpoint and evidence boundaries.
+Implementation and local validation were completed before this version bump. The 5 October verification record reports 1,372 frontend tests and 436 native tests passing, with five native tests ignored, plus successful typecheck, Cargo check and frontend build. See [the validation record](../reliability-validation.md) for the checkpoint and evidence boundaries.
 
 Hosted CI and publication for the release tag are recorded below. Provider authentication/network recovery, physical DAC reconnect, Windows sleep/resume, long listening sessions, recommendation quality, installed-app crash recovery and native UI acceptance remain open.
 
@@ -61,3 +61,13 @@ Locked Cargo check passed. All 437 native tests passed with five ignored tests a
 Both Windows installers passed SHA-256 checksum and cryptographic updater-signature verification against the public key retained from v0.9.11; altered payloads were rejected. The uploaded `latest.json` uses public installer download URLs and the release notes. Its version, platform entries and signature bindings passed verification through the public updater endpoint, and both public installer URLs returned HTTP 200. GitHub closed the Rustls, serde_with and OpenSSL advisories; the remaining medium GLib alert is absent from the Windows dependency tree.
 
 WinGet distribution remains pending: [initial registration](https://github.com/microsoft/winget-pkgs/pull/444016) is still awaiting review, and the [release follow-up](https://github.com/Alirull18/Aideo-Music-Player/actions/runs/37562182475) failed during setup because the third-party `winget-releaser@v2` action manifest lacks a required shell declaration. The GitHub release and public installer downloads are available.
+
+## Post-audit corrections: 13 November 2026
+
+- Playback telemetry separates original source format from decoder/proxy PCM and clears stale format data on a new attempt. Native position, rather than frontend wall-clock extrapolation, controls local playback progress.
+- Muted shared-mode playback consumes queued audio while Playing instead of stalling the transport. Paused playback retains its queued samples.
+- Settings selection cards and switches use named keyboard-operable controls. Settings sliders have accessible names. Queue rows support Enter/Space, and onboarding and account confirmation dialogs isolate focus using native modal dialogs.
+- `scripts/check-native-addons.mjs` exercises an independent HTTP add-on against an acceptance-configured native executable. It checks invalid responses, installation, search, disabled-state persistence, playback and removal without using the production library profile.
+- The JavaScript updater dependency now matches the Rust updater's 2.14 minor release; mismatched versions blocked Tauri packaging.
+
+Verification and remaining hardware/account requirements are recorded in the development audit reports. This section is not a release-publication record.

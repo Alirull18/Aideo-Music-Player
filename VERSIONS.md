@@ -8,7 +8,7 @@
 
 Published on 7 October 2026 from release commit `87b51a6`. Includes adaptive recommendations, stable Discovery, playback recovery, local backup/restore, library health and relocation, output profiles, download recovery, stop-after/album sessions, Insights fixes, inspector meters and dependency security patches. Windows installers and updater metadata are public; external provider and hardware acceptance remain separate.
 
-See [the published release](https://github.com/Alirull18/Aideo-Music-Player/releases/tag/v0.9.12), [v0.9.12 release notes](docs/RELEASE_NOTES_v0.9.12.md) and [validation evidence](docs/reliability-validation.md).
+See [the published release](https://github.com/Alirull18/Aideo-Music-Player/releases/tag/v0.9.12), [v0.9.12 release notes](docs/releases/RELEASE_NOTES_v0.9.12.md) and [validation evidence](docs/reliability-validation.md).
 
 ## Included in v0.9.12 — AutoEQ and interface corrections
 

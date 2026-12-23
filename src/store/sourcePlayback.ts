@@ -129,7 +129,7 @@ export async function playUnifiedTrack(set: SetState, get: () => PlayerState, or
     currentTrackIndex: get().tracks.findIndex(t => t === original || (t.playlist_entry_id !== undefined && t.playlist_entry_id === track.playlist_entry_id)), lyricOffset: track.lyric_offset || 0,
     coverArt: initialCover,
     ...(preservePlaybackSession ? {} : { lyrics: [], lyricStatus: 'loading' as const, scrobbledCurrent: false }),
-    playback: { ...get().playback, status: 'Playing', current_track: track.path, position_secs: startPos, backend_position_secs: 0, backend_stop_detected_at: 0, file_rate: undefined, file_format: null, effective_audio_path: null, is_buffering: true, last_skip_time: Date.now() },
+    playback: { ...get().playback, status: 'Playing', current_track: track.path, position_secs: startPos, backend_position_secs: 0, backend_stop_detected_at: 0, file_rate: undefined, file_ch: undefined, file_format: null, source_format: null, decoder_format: null, effective_audio_path: null, is_buffering: true, last_skip_time: Date.now() },
   });
   if ((!preferredSource || preferredSource.provider === 'local') && !initialCover && track.path && !track.path.startsWith('http://') && !track.path.startsWith('https://')) {
     invoke<string | null>('get_cover_art', { path: track.path }).then(async (art) => {
@@ -198,7 +198,7 @@ export async function playUnifiedTrack(set: SetState, get: () => PlayerState, or
         if (playingTrack.path) rememberResolvedPath(result.url, playingTrack.path);
         const isLocal = source.provider === 'local';
         set({ currentAttemptId: attemptId, currentTrack: playingTrack, coverArt: playingTrack.cover_url || (isLocal ? get().coverArt : null), playback: { ...get().playback, attempt_id: attemptId, current_track: result.url, status: 'Playing', position_secs: startPos,
-          backend_position_secs: 0, backend_stop_detected_at: 0, file_rate: undefined, file_format: null, effective_audio_path: null,
+          backend_position_secs: 0, backend_stop_detected_at: 0, file_rate: undefined, file_ch: undefined, file_format: null, source_format: null, decoder_format: null, effective_audio_path: null,
           is_buffering: true, last_skip_time: Date.now() } });
 
         const localArtPath = !playingTrack.cover_url && isLocal

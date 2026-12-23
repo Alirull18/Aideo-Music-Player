@@ -221,15 +221,18 @@ export function Sidebar() {
         }
 
         return (
-          <div
+          <button
+            type="button"
             key={item.id}
+            aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
             className={`nav-item ${isActive ? 'active' : ''}`}
             onClick={onClick}
             title={sidebarCollapsed ? item.label : undefined}
           >
             {icon}
             {!sidebarCollapsed && <span>{item.label}</span>}
-          </div>
+          </button>
         );
       })}
 
@@ -270,10 +273,10 @@ export function Sidebar() {
                 style={{ fontSize: 13 }}
                 onClick={() => goPlaylist(p.id)}
               >
-                <div style={{ display: 'flex', alignItems: 'center', flex: 1, gap: 12, overflow: 'hidden' }}>
+                <button type="button" className="sidebar-playlist-open" aria-current={currentPlaylist?.id === p.id && view === 'library' ? 'page' : undefined} onClick={(e) => { e.stopPropagation(); goPlaylist(p.id); }} style={{ display: 'flex', alignItems: 'center', flex: 1, gap: 12, overflow: 'hidden' }}>
                   <ListMusic size={16} />
                   <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
-                </div>
+                </button>
                 {currentPlaylist?.id === p.id && (
                   <div style={{ display: 'flex', gap: 4 }}>
                     <button
@@ -317,10 +320,10 @@ export function Sidebar() {
                   style={{ fontSize: 13 }}
                   onClick={() => handleExecuteSmart(sp)}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', flex: 1, gap: 10, overflow: 'hidden' }}>
+                  <button type="button" className="sidebar-playlist-open" onClick={(e) => { e.stopPropagation(); void handleExecuteSmart(sp); }} style={{ display: 'flex', alignItems: 'center', flex: 1, gap: 10, overflow: 'hidden' }}>
                     <Wand2 size={14} style={{ color: 'var(--accent)', flexShrink: 0 }} />
                     <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sp.name}</span>
-                  </div>
+                  </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); deleteSmartPlaylist(sp.id); }}
                     style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
@@ -344,7 +347,7 @@ export function Sidebar() {
       {!sidebarCollapsed && appMode === 'hybrid' && (
         <div className="sidebar-section" style={{ marginTop: 24, paddingLeft: 16, paddingRight: 16 }}>
           <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: 1.5, display: 'block', marginBottom: 8, opacity: 0.6, fontFamily: 'monospace' }}>ONLINE TOOLS</span>
-          <div className="nav-item" style={{ fontSize: 13 }} onClick={() => {
+          <button type="button" className="nav-item" style={{ fontSize: 13 }} onClick={() => {
             setCustomPrompt({
               open: true,
               title: 'Stream Radio / URL',
@@ -360,15 +363,15 @@ export function Sidebar() {
             });
           }}>
             <Radio size={16} /> Play Stream URL
-          </div>
+          </button>
         </div>
       )}
 
       {/* Settings */}
-      <div style={{ marginTop: 'auto' }} className={`nav-item ${view === 'settings' ? 'active' : ''}`} onClick={() => startTransition(() => setView('settings'))} title={sidebarCollapsed ? "Settings" : undefined}>
+      <button type="button" aria-label="Settings" aria-current={view === 'settings' ? 'page' : undefined} style={{ marginTop: 'auto' }} className={`nav-item ${view === 'settings' ? 'active' : ''}`} onClick={() => startTransition(() => setView('settings'))} title={sidebarCollapsed ? "Settings" : undefined}>
         <Settings size={18} />
         {!sidebarCollapsed && <span>Settings</span>}
-      </div>
+      </button>
 
       {/* Smart Playlist Modal */}
       <SmartPlaylistBuilderModal

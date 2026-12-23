@@ -37,6 +37,7 @@ pub struct DecoderInfo {
     pub source_sample_format: Option<String>,
     pub source_bits_per_sample: Option<u16>,
     pub source_channel_mask: Option<u32>,
+    pub source_format: super::AudioFormatSnapshot,
     pub resolved_path: String,
     pub _decrypted_process: DecryptedProcessGuard,
     pub _decrypted_file: Option<Arc<DecryptedPlaybackFile>>,
@@ -1651,6 +1652,43 @@ pub(crate) fn detect_aac_actual_sample_rate(extra_data: Option<&[u8]>, container
     container_rate
 }
 
+fn probe_source_format(path: &std::path::Path) -> Option<super::AudioFormatSnapshot> {
+    use std::io::Read;
+    // Header metadata only; never decode or wait for the complete download.
+    let mut header = Vec::new();
+    std::fs::File::open(path).ok()?.take(256 * 1024).read_to_end(&mut header).ok()?;
+    let source = MediaSourceStream::new(Box::new(std::io::Cursor::new(header)), Default::default());
+    let probed = get_probe().format(&Hint::new(), source, &FormatOptions::default(), &MetadataOptions::default()).ok()?;
+    let params = &probed.format.default_track()?.codec_params;
+    Some(source_format_from_params(params))
+}
+
+fn source_format_from_params(params: &symphonia::core::codecs::CodecParameters) -> super::AudioFormatSnapshot {
+    let bits = params.bits_per_sample.map(|bits| bits as u16);
+    super::AudioFormatSnapshot {
+        sample_rate: params.sample_rate.unwrap_or(0),
+        channels: params.channels.map(|channels| channels.count() as u16).unwrap_or(0),
+        sample_format: params.sample_format.map(|sample_format| {
+            use symphonia::core::sample::SampleFormat;
+            match sample_format {
+                SampleFormat::U8 => "pcm_u8",
+                SampleFormat::U16 => "pcm_u16",
+                SampleFormat::U24 => "pcm_u24",
+                SampleFormat::U32 => "pcm_u32",
+                SampleFormat::S8 => "pcm_s8",
+                SampleFormat::S16 => "pcm_s16",
+                SampleFormat::S24 => "pcm_s24",
+                SampleFormat::S32 => "pcm_s32",
+                SampleFormat::F32 => "pcm_f32",
+                SampleFormat::F64 => "pcm_f64",
+            }.to_string()
+        }),
+        bits_per_sample: bits,
+        valid_bits_per_sample: bits,
+        channel_mask: params.channels.map(|channels| channels.bits() as u32),
+    }
+}
+
 /// 🎵 Prepare the media source and decoder
 pub fn prepare_decoder(
     path: &str,
@@ -1981,6 +2019,7 @@ pub fn prepare_decoder(
                         source_sample_format: source_bits_per_sample.map(|bits| format!("pcm_s{bits}")),
                         source_bits_per_sample,
                         source_channel_mask,
+                        source_format: source_format_from_params(&track.codec_params),
                         resolved_path: resolved_path.clone(),
                         _decrypted_process: decrypted_process,
                         _decrypted_file: decrypted_file,
@@ -2055,6 +2094,7 @@ pub fn prepare_decoder(
             path.to_string()
         };
         let mut use_ffmpeg_seek = true;
+        let mut source_download = None;
 
         if is_stream && start_pos > 0.0 {
             if resolved_url.contains("/rest/stream") || resolved_url.contains("/rest/stream.view") {
@@ -2246,7 +2286,7 @@ pub fn prepare_decoder(
                     if is_stream {
                         if let Some(stdin) = child.stdin.take() {
                             let is_youtube = resolved_url.contains("youtube.com") || resolved_url.contains("googlevideo.com") || resolved_url.contains("youtu.be");
-                            pipe_url_to_stdin(resolved_url.clone(), Some(path.to_string()), stdin, is_youtube);
+                            source_download = Some(pipe_url_to_stdin(resolved_url.clone(), Some(path.to_string()), stdin, is_youtube));
                         }
                     }
 
@@ -2316,6 +2356,13 @@ pub fn prepare_decoder(
             source_sample_format,
             source_bits_per_sample,
             source_channel_mask,
+            source_format: if let Some(download) = source_download {
+                probe_source_format(&download.stream_path).unwrap_or_default()
+            } else if !is_stream {
+                probe_source_format(std::path::Path::new(path)).unwrap_or_default()
+            } else {
+                super::AudioFormatSnapshot::default()
+            },
             resolved_path: resolved_path.clone(),
             _decrypted_process: decrypted_process,
             _decrypted_file: decrypted_file,
@@ -2714,3 +2761,36 @@ pub fn decoded_frames(buf: &AudioBufferRef<'_>) -> usize {
     buf.frames()
 }
 
+
+#[cfg(test)]
+mod source_descriptor_tests {
+    use super::*;
+
+    #[test]
+    fn original_mono16_header_is_not_the_stereo24_proxy() {
+        let path = std::env::temp_dir().join(format!("aideo_descriptor_{}_{}.wav", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let mut wav = Vec::new();
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&68u32.to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&44100u32.to_le_bytes());
+        wav.extend_from_slice(&88200u32.to_le_bytes());
+        wav.extend_from_slice(&2u16.to_le_bytes());
+        wav.extend_from_slice(&16u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&32u32.to_le_bytes());
+        wav.extend_from_slice(&[0; 32]);
+        std::fs::write(&path, wav).unwrap();
+        let descriptor = probe_source_format(&path);
+        std::fs::remove_file(&path).unwrap();
+        let descriptor = descriptor.unwrap();
+        assert_eq!(descriptor.sample_rate, 44100);
+        assert_eq!(descriptor.channels, 1);
+        assert_eq!(descriptor.bits_per_sample, Some(16));
+        assert_eq!(descriptor.valid_bits_per_sample, Some(16));
+        assert!(probe_source_format(&path).is_none());
+    }
+}

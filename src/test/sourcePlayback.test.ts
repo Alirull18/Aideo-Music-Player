@@ -11,7 +11,8 @@ import {
   clearEnrichmentState,
   playbackRequest,
 } from '../store/sourcePlayback';
-import { clearSourceCache, groupRecordings, inFlightResolutions, resolveSource } from '../utils/unifiedSources';
+import { clearSourceCache, groupRecordings, inFlightResolutions, resolveSource, sourceFor } from '../utils/unifiedSources';
+import { playingFormat } from '../utils';
 import { radioAllowsLocal } from '../utils/recommendations';
 
 // Two independent Eclipse addons offering the same recording (source ids are `<addonId>:<trackId>`).
@@ -395,6 +396,35 @@ describe('Source playback fallback', () => {
     await useStore.getState().playTrack({ ...track, source_context: { ...track.source_context!, sources: [local, srcA], selection: { mode: 'explicit', source: local } } });
     expect(useStore.getState().currentTrack?.active_source?.provider).toBe('addon');
     expect(useStore.getState().currentTrack?.source_context?.selection).toEqual({ mode: 'explicit', source: local });
+  });
+
+  it('shows the playing source format, not the previous source format, after switching source', async () => {
+    const local: PlaybackSource = { provider: 'local', id: 'C:/Music/song.flac' };
+    const web: PlaybackSource = { ...srcYT, metadata: { title: 'Song (Official Audio)', artist: 'Artist', duration: 180 } as any };
+    const ctx = { recording_id: 'fmt', sources: [local, web] };
+    mockAddons({}, cmd => cmd === 'check_files_exist' ? [true] : cmd === 'read_audio_tags' ? { lossless: true, format: 'FLAC' } : null);
+    const flacTrack: Track = { ...track, path: local.id, format: 'FLAC', source_context: { ...ctx, selection: { mode: 'explicit', source: local } } };
+
+    await useStore.getState().playTrack(flacTrack);
+    expect(useStore.getState().currentTrack?.format).toBe('FLAC');
+
+    await useStore.getState().playTrack({ ...flacTrack, source_context: { ...ctx, selection: { mode: 'explicit', source: web } } }, true, false, undefined, 30, true);
+    expect(useStore.getState().currentTrack?.active_source?.provider).toBe('youtube');
+    expect(playingFormat(useStore.getState().currentTrack)).toBe('YouTube Direct');
+
+    await useStore.getState().playTrack({ ...flacTrack }, true, false, undefined, 30, true);
+    expect(useStore.getState().currentTrack?.active_source?.provider).toBe('local');
+    expect(playingFormat(useStore.getState().currentTrack)).toBe('FLAC');
+  });
+
+  it('keeps the source identity of the track when only the displayed format changes', async () => {
+    const local: PlaybackSource = { provider: 'local', id: 'C:/Music/song.flac' };
+    mockAddons({}, cmd => cmd === 'check_files_exist' ? [true] : cmd === 'read_audio_tags' ? { lossless: true, format: 'FLAC' } : null);
+    await useStore.getState().playTrack({ ...track, source_context: { ...track.source_context!, sources: [local, srcA], selection: { mode: 'explicit', source: local } } });
+    const playing = useStore.getState().currentTrack!;
+    expect(playing.format).toBe('Addon');
+    expect(playingFormat(playing)).toBe('FLAC');
+    expect(sourceFor(playing)).toEqual(expect.objectContaining({ provider: 'addon', id: A }));
   });
 
   it('cannot overwrite the active fallback when an older metadata update finishes late', async () => {

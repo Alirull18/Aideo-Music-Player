@@ -1,14 +1,9 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { pickShuffleIndex, markShufflePlayed, shuffleArray } from '../utils/shuffle';
 
 const paths = (n: number) => Array.from({ length: n }, (_, i) => `/music/track${i}.mp3`);
 
 describe('Session-aware shuffle', () => {
-  beforeEach(() => {
-    // Fresh module state is impossible to reset externally, so tests use
-    // unique path sets to avoid cross-test contamination.
-  });
-
   it('never returns the current index', () => {
     const p = paths(10).map(x => `a${x}`);
     for (let i = 0; i < 50; i++) {

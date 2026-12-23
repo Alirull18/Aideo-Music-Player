@@ -20,6 +20,8 @@ export function handlePlayerShortcut(e: KeyboardEvent) {
     return;
   }
 
+  if (matches('playPause', 'Space') && target?.closest('button, a[href], summary, [role="button"], [role="switch"], [role="checkbox"], [role="menuitem"], [role="tab"]')) return;
+
   if (matches('playPause', 'Space')) {
     e.preventDefault();
     if (state.playback.status === 'Playing') state.pauseTrack();

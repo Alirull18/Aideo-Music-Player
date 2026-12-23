@@ -18,9 +18,12 @@ export function pickShuffleIndex(paths: string[], currentIndex: number, excludeI
   if (length <= 1) return 0;
   if (length === 2 && (currentIndex === 0 || currentIndex === 1)) return currentIndex === 0 ? 1 : 0;
 
-  const known = paths.filter(p => lastPickedAt.has(p));
+  let knownCount = 0;
+  for (const path of paths) {
+    if (lastPickedAt.has(path)) knownCount++;
+  }
   // Once most of the pool has been played, reset history so picks stay fresh
-  if (known.length >= Math.max(2, Math.floor(length * CLEAR_THRESHOLD))) {
+  if (knownCount >= Math.max(2, Math.floor(length * CLEAR_THRESHOLD))) {
     lastPickedAt.clear();
   }
 
@@ -31,7 +34,7 @@ export function pickShuffleIndex(paths: string[], currentIndex: number, excludeI
   for (let i = 0; i < length; i++) {
     if (i === currentIndex || (excludeIndex !== undefined && i === excludeIndex)) continue;
     const last = lastPickedAt.get(paths[i]);
-    const score = last === undefined ? -1 : last;
+    const score = last ?? -1;
     if (score < bestScore) {
       bestScore = score;
       bestCandidates = [i];

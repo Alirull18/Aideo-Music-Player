@@ -2,6 +2,20 @@
 
 use std::sync::atomic::{AtomicU64, AtomicU32, AtomicBool, Ordering};
 
+#[derive(Clone, Debug, Default)]
+pub struct PlaybackTelemetry {
+    pub attempt_id: Option<String>,
+    pub is_buffering: bool,
+    pub source_format: super::AudioFormatSnapshot,
+    pub decoder_format: super::AudioFormatSnapshot,
+}
+
+impl PlaybackTelemetry {
+    pub fn begin(&mut self, attempt_id: Option<String>) {
+        *self = Self { attempt_id, is_buffering: true, ..Self::default() };
+    }
+}
+
 pub static SESSION_DOWNLOADED_BYTES: AtomicU64 = AtomicU64::new(0);
 pub static CURRENT_DOWNLOAD_SPEED_BPS: AtomicU32 = AtomicU32::new(0);
 pub static STREAM_LATENCY_MS: AtomicU32 = AtomicU32::new(0);
@@ -48,3 +62,23 @@ pub struct SignalPathReport {
     pub stages: Vec<SignalPathStage>,
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_attempt_clears_previous_source_and_decoder_metadata() {
+        let mut telemetry = PlaybackTelemetry::default();
+        telemetry.begin(Some("old".into()));
+        telemetry.source_format.channels = 2;
+        telemetry.source_format.bits_per_sample = Some(24);
+        telemetry.decoder_format.channels = 2;
+        telemetry.is_buffering = false;
+        telemetry.begin(Some("new".into()));
+        assert_eq!(telemetry.attempt_id.as_deref(), Some("new"));
+        assert!(telemetry.is_buffering);
+        assert_eq!(telemetry.source_format, super::super::AudioFormatSnapshot::default());
+        assert_eq!(telemetry.decoder_format, super::super::AudioFormatSnapshot::default());
+    }
+}

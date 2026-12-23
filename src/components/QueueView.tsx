@@ -246,7 +246,14 @@ export function QueueView() {
                         }}
                         onDoubleClick={() => playFromQueue(i)}
                         tabIndex={0}
+                        role="group"
+                        aria-label={`Play ${t.title || t.path.split(/[\\/]/).pop()} by ${t.artist || 'Unknown Artist'}`}
                         onKeyDown={event => {
+                          if (event.target !== event.currentTarget) return;
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            if (!event.repeat) playFromQueue(i);
+                          }
                           if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
                             event.preventDefault(); setTrackMenu({ track: t, anchor: event.currentTarget.getBoundingClientRect() });
                           }

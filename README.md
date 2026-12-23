@@ -16,7 +16,7 @@
   <p>
     <a href="https://alirull18.github.io/Aideo-Music-Player/"><strong>🌐 Official Website</strong></a> &nbsp;•&nbsp;
     <a href="https://github.com/Alirull18/Aideo-Music-Player/releases/latest"><strong>📥 Download for Windows (.exe / .msi)</strong></a> &nbsp;•&nbsp;
-    <a href="docs/RELEASE_NOTES_v0.9.12.md"><strong>📖 Release Notes</strong></a> &nbsp;•&nbsp;
+    <a href="docs/releases/RELEASE_NOTES_v0.9.12.md"><strong>📖 Release Notes</strong></a> &nbsp;•&nbsp;
     <a href="https://www.producthunt.com/products/aideo-music-player"><strong>🚀 Product Hunt</strong></a>
   </p>
   <br/>
@@ -26,6 +26,8 @@
 **Aideo Music Player** is a modern, lightweight Windows desktop audio player designed for music lovers and audiophiles who want **studio-quality sound**, **bit-perfect WASAPI Exclusive playback**, **word-by-word karaoke lyrics**, and an **adaptive glassmorphism interface** on Windows 10 and Windows 11. Whether you are playing local lossless files (FLAC, WAV, MP3, AAC, ALAC) on your PC or streaming from Webstream, Aideo gives you complete control over your music library.
 
 ---
+
+Project documentation: [setup and contribution](CONTRIBUTING.md), [documentation index](docs/README.md), and [version history](VERSIONS.md).
 
 ## 📸 See It in Action
 
@@ -89,7 +91,7 @@ Version **0.9.12** collects the adaptive recommendation, playback recovery and l
 * **Downloads** add source selection, progress/cancellation, explicit completion and durable recovery with supported direct-transfer resume.
 * **Listening controls and diagnostics** add stop-after/album sessions, corrected Insights recording and visibility-gated inspector Peak/Headroom readings.
 
-Read the [v0.9.12 release notes](docs/RELEASE_NOTES_v0.9.12.md) and [validation record](docs/reliability-validation.md) for completed work and remaining acceptance checks.
+Read the [v0.9.12 release notes](docs/releases/RELEASE_NOTES_v0.9.12.md) and [validation record](docs/reliability-validation.md) for completed work and remaining acceptance checks.
 
 ## Previous release: v0.9.11
 
@@ -113,7 +115,7 @@ Version **0.9.11** delivers critical reliability upgrades across the audio playb
 * 📦 **Automated WinGet Package Distribution**:
   * Automated WinGet updates via GitHub Actions on new releases (`winget install Alirul.Aideo`).
 
-> 📖 *Looking for deep technical patch notes? Read the full [**v0.9.11 Release Notes**](docs/RELEASE_NOTES_v0.9.11.md).*
+> 📖 *Looking for deep technical patch notes? Read the full [**v0.9.11 Release Notes**](docs/releases/RELEASE_NOTES_v0.9.11.md).*
 
 ---
 
@@ -140,7 +142,7 @@ Version **0.9.11** delivers critical reliability upgrades across the audio playb
 * 💀 **High-Performance View Skeletons (`ViewSkeleton`)**:
   * Shimmering placeholder skeletons across Library, Albums, and Insights for zero perceived layout shift during initial load.
 
-> 📖 *Full details: [**v0.9.10 Release Notes**](docs/RELEASE_NOTES_v0.9.10.md)*
+> 📖 *Full details: [**v0.9.10 Release Notes**](docs/releases/RELEASE_NOTES_v0.9.10.md)*
 
 </details>
 
@@ -164,7 +166,7 @@ Version **0.9.11** delivers critical reliability upgrades across the audio playb
 * 🎛️ **Settings View Overhaul**: Modular settings for Audio Output, Visualizer, Sources, and Updates.
 * ⚖️ **GPL-3.0-or-later License**.
 
-> 📖 *Read the [**v0.9.9 Release Notes**](docs/RELEASE_NOTES_v0.9.9.md).*
+> 📖 *Read the [**v0.9.9 Release Notes**](docs/releases/RELEASE_NOTES_v0.9.9.md).*
 
 </details>
 <br />
@@ -179,7 +181,7 @@ Version **0.9.11** delivers critical reliability upgrades across the audio playb
 * 🌊 **Studio Audio Visualizer Engine**: 5 ballistic modes (Peak-Decay Bars, Mirror, Ribbon, Halo, LED Dots) and adaptive 64px/140px container.
 * ⚡ **Tidal Streaming Stability**: Track boundary EOF fix and proactive token refresh.
 
-> 📖 *Read the [**v0.9.8 Release Notes**](docs/RELEASE_NOTES_v0.9.8.md).*
+> 📖 *Read the [**v0.9.8 Release Notes**](docs/releases/RELEASE_NOTES_v0.9.8.md).*
 
 </details>
 <br />
@@ -193,7 +195,7 @@ Version **0.9.11** delivers critical reliability upgrades across the audio playb
 * 📊 **Top Charts Explorer**: Redesigned charts browser with regional top ranks, trend indicators, and automatic library matching.
 * 🔊 **Audio Engine & Bit-Perfect Hardening**: WASAPI Exclusive Buffer Drain Sync, True Bit-Perfect Pipeline, True Gapless Stream Sessions, and Clock Smoothing.
 
-> Read the full [**v0.9.7 Release Notes**](docs/RELEASE_NOTES_v0.9.7.md).
+> Read the full [**v0.9.7 Release Notes**](docs/releases/RELEASE_NOTES_v0.9.7.md).
 </details>
 <br />
 
@@ -217,7 +219,7 @@ Version **0.9.11** delivers critical reliability upgrades across the audio playb
 * 🔋 **Battery & Laptop Friendly**: Animations and visualizers automatically sleep when Aideo is minimized, keeping your laptop cool and quiet.
 * 🚀 **Faster & Lighter**: Starts up in a flash and uses very little computer memory (~75MB RAM).
 
-> 📖 *Read the [**v0.9.6 Release Notes**](docs/RELEASE_NOTES_v0.9.6.md) for more details.*
+> 📖 *Read the [**v0.9.6 Release Notes**](docs/releases/RELEASE_NOTES_v0.9.6.md) for more details.*
 
 </details>
 
@@ -234,7 +236,7 @@ Version **0.9.11** delivers critical reliability upgrades across the audio playb
 * 🎯 **Multi-Song Selection**: Select multiple tracks at once (`Ctrl + Click` or `Shift + Click`) to play, queue, or add to playlists.
 * 🪟 **System Tray & Memory**: Minimizes cleanly to the Windows taskbar tray and remembers your volume and tabs when reopened.
 
-> 📖 *Read the [**v0.9.5 Release Notes**](docs/RELEASE_NOTES_v0.9.5.md) for more details.*
+> 📖 *Read the [**v0.9.5 Release Notes**](docs/releases/RELEASE_NOTES_v0.9.5.md) for more details.*
 
 </details>
 

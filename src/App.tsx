@@ -411,46 +411,6 @@ function AideoApp() {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // Smooth high-resolution client-side playback position clock (zero IPC cost)
-    let lastClockTime = performance.now();
-    const clockInterval = setInterval(() => {
-      if (isCancelled) return;
-      const state = useStore.getState();
-      const now = performance.now();
-      const delta = (now - lastClockTime) / 1000;
-      lastClockTime = now;
-
-      if (state.playback.status === 'Playing' && !state.playback.is_buffering && delta > 0 && delta < 1.0) {
-        const duration = state.currentTrack?.duration || Infinity;
-        const currentPos = state.playback.position_secs || 0;
-        const backendPos = state.playback.backend_position_secs;
-
-        // If playing an uncached or online stream and the audio backend has not yet output any audio (backendPos === 0),
-        // pause the forward delta so the progress bar and lyrics do not run ahead while buffering/loading.
-        const isStream = state.currentTrack && isStreamTrack(state.currentTrack.path, state.currentTrack.format);
-        if (isStream && (backendPos === 0 || backendPos === undefined) && currentPos >= 0) {
-          return;
-        }
-
-        // PLL Rate Adjustment: if client clock leads hardware by > 1.2s,
-        // gently scale the forward delta so hardware catches up smoothly without visible jumps.
-        let rate = 1.0;
-        if (typeof backendPos === 'number' && currentPos > backendPos) {
-          const drift = currentPos - backendPos;
-          if (drift > 2.5) {
-            rate = 0.2;
-          } else if (drift > 1.2) {
-            rate = 0.7;
-          }
-        }
-
-        const newPos = Math.min(duration, currentPos + delta * rate);
-        useStore.setState(s => ({
-          playback: { ...s.playback, position_secs: newPos }
-        }));
-      }
-    }, 100);
-    cleanups.push(() => clearInterval(clockInterval));
 
     const setupListeners = async () => {
       const uScannerError = await listen<string>('scanner-error', event => {
@@ -678,7 +638,7 @@ function AideoApp() {
         const payload = event.payload;
         if (!state.currentTrack || !state.currentAttemptId || typeof payload === 'string' || payload.attempt_id !== state.currentAttemptId
           || ((state.currentTrack.source_context || !isStreamTrack(state.currentTrack.path, state.currentTrack.format)) && payload.path !== state.playback.current_track)) return;
-        useStore.setState((s) => ({ playback: { ...s.playback, is_buffering: false } }));
+        // Download buffering ending is not decoder/output readiness. Polling or playback-ready clears it.
         window.dispatchEvent(new CustomEvent('ui-stream-buffering', { detail: { active: false } }));
       });
       if (isCancelled) { uBufferingEnd(); return; }

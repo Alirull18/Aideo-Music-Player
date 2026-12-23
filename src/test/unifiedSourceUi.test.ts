@@ -216,6 +216,33 @@ describe('Unified source controls', () => {
     expect(invoke).toHaveBeenCalledWith('addon_search', { addonId: ADDON, query: 'Song Artist' });
   });
 
+  it('full search skips internal addons instead of reporting them as unsearchable', async () => {
+    const internal = (id: string, resources: string[]) => ({ id, name: id, version: '1', origin: 'internal', resources, builtin: true, enabled: true });
+    vi.mocked(invoke).mockImplementation(async (cmd, args: any) => {
+      if (cmd === 'addon_search' && args.addonId.startsWith('org.aideo.')) throw 'Addon is not installed';
+      return sourceSearchResult(String(cmd));
+    });
+    useStore.setState({
+      tracks: [localTrack],
+      aideoPageDesign: 'classic',
+      appMode: 'hybrid',
+      addons: [internal('org.aideo.youtube', ['search', 'stream']), internal('org.aideo.lyrics', ['lyrics']), internal('org.aideo.translation', ['translate']), addonInfo],
+    });
+
+    render(createElement(AideoView));
+    const input = screen.getByPlaceholderText('Search songs, artists, or paste a link...');
+    fireEvent.change(input, { target: { value: 'Song Artist' } });
+    fireEvent.submit(input.closest('form')!);
+
+    expect(await screen.findByRole('region', { name: 'Unified search results' })).toBeVisible();
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('addon_search', { addonId: ADDON, query: 'Song Artist' }));
+    const searched = vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === 'addon_search').map(([, args]: any) => args.addonId);
+    expect(searched).not.toContain('org.aideo.youtube');
+    expect(searched).not.toContain('org.aideo.lyrics');
+    expect(searched).not.toContain('org.aideo.translation');
+    expect(screen.queryByText(/Could not search/)).toBeNull();
+  });
+
   it('SourceMenu uses sourceRegistry immediately without dispatching duplicate searches', async () => {
     const testTrack: Track = {
       id: 55,

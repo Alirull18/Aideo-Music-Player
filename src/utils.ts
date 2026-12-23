@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { CloudTrack, PlayerState, Track } from './store/types';
 
 export function fmt(s: number | null) {
-  if (!s || isNaN(s) || s < 0) return '0:00';
+  if (s == null || !Number.isFinite(s) || s < 0) return '0:00';
   return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 }
 
@@ -28,6 +28,22 @@ export function baseName(p: string | null) {
 export function isLosslessTrack(track?: { format?: string | null } | null): boolean {
   const format = (track?.format || '').toLowerCase();
   return format.includes('flac') || format.includes('wav') || format.includes('alac') || format.includes('dsf') || format.includes('dff') || format.includes('dsd');
+}
+
+/**
+ * Format label for the source that is actually playing. `track.format` describes the
+ * track as it was first loaded and survives a source switch, so a local FLAC switched
+ * to a webstream would otherwise keep showing FLAC.
+ */
+export function playingFormat(track?: Pick<Track, 'format' | 'active_source' | 'active_quality'> | null): string | null {
+  const source = track?.active_source;
+  if (!source) return track?.format || null;
+  switch (source.provider) {
+    case 'youtube': return 'YouTube Direct';
+    case 'addon': return 'Addon';
+    case 'local': return track?.active_quality?.codec || source.id.match(/\.([A-Za-z0-9]+)$/)?.[1] || track?.format || null;
+    default: return track?.format || null;
+  }
 }
 
 export function cloudTrackToVirtualTrack(track: CloudTrack & { path_hash?: string | null }): Track {

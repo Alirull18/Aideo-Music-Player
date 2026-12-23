@@ -15,7 +15,7 @@ import { LiquidBackground } from './LiquidBackground';
 import { CanvasVideoPlayer } from './CanvasVideoPlayer';
 import { TheaterQueueDrawer } from './theater/TheaterQueueDrawer';
 import { TheaterSignalPathModal } from './theater/TheaterSignalPathModal';
-import { baseName, getStreamName, isStreamTrack, isRadioStream } from '../utils';
+import { baseName, getStreamName, isStreamTrack, isRadioStream, playingFormat } from '../utils';
 import { getAudioPathPresentation } from '../utils/audioPath';
 import { useAudioLevels } from '../utils/useAudioLevels';
 import { AudioLevelReadout } from './AudioLevelReadout';
@@ -179,6 +179,7 @@ export function NowPlayingView() {
     setCurrentCanvas: s.setCurrentCanvas,
   })));
   const current = currentTrack;
+  const shownFormat = playingFormat(current);
   const effectiveCover = coverArt || current?.cover_url || null;
   const [showArtInfo, setShowArtInfo] = useState(false);
   const audioLevels = useAudioLevels(showArtInfo && Boolean(playbackCurrentTrack));
@@ -1095,45 +1096,45 @@ export function NowPlayingView() {
             width: '100%',
             marginTop: 6
           }}>
-            {current?.format && (
+            {shownFormat && (
               <span
                 className={`quality-tag ${
-                  current.format.toLowerCase().includes('flac') || current.format.toLowerCase().includes('wav') ? 'high-res' : ''
+                  shownFormat.toLowerCase().includes('flac') || shownFormat.toLowerCase().includes('wav') ? 'high-res' : ''
                 } ${
-                  current.format.toLowerCase().includes('dsf') || current.format.toLowerCase().includes('dff') || current.format.toLowerCase().includes('dsd') ? 'dsd-gold' : ''
+                  shownFormat.toLowerCase().includes('dsf') || shownFormat.toLowerCase().includes('dff') || shownFormat.toLowerCase().includes('dsd') ? 'dsd-gold' : ''
                 } ${
-                  current.format.toLowerCase().includes('dolby') || current.format.toLowerCase().includes('atmos') ? 'dolby-atmos' : ''
+                  shownFormat.toLowerCase().includes('dolby') || shownFormat.toLowerCase().includes('atmos') ? 'dolby-atmos' : ''
                 }`}
                 style={{
                   flexShrink: 0,
                   fontSize: 10,
                   padding: '3px 8px',
-                  background: current.format.toLowerCase().includes('tidal')
+                  background: shownFormat.toLowerCase().includes('tidal')
                     ? 'linear-gradient(135deg, #06b6d4, #0891b2)'
-                    : (current.format.toLowerCase().includes('dsf') || current.format.toLowerCase().includes('dff') || current.format.toLowerCase().includes('dsd'))
+                    : (shownFormat.toLowerCase().includes('dsf') || shownFormat.toLowerCase().includes('dff') || shownFormat.toLowerCase().includes('dsd'))
                     ? 'linear-gradient(135deg, #FFE082, #FFB300, #FF8F00)'
                     : undefined,
-                  boxShadow: current.format.toLowerCase().includes('tidal')
+                  boxShadow: shownFormat.toLowerCase().includes('tidal')
                     ? '0 0 10px rgba(6, 182, 212, 0.4)'
-                    : (current.format.toLowerCase().includes('dsf') || current.format.toLowerCase().includes('dff') || current.format.toLowerCase().includes('dsd'))
+                    : (shownFormat.toLowerCase().includes('dsf') || shownFormat.toLowerCase().includes('dff') || shownFormat.toLowerCase().includes('dsd'))
                     ? '0 0 14px rgba(255, 179, 0, 0.45)'
                     : undefined,
-                  border: current.format.toLowerCase().includes('tidal')
+                  border: shownFormat.toLowerCase().includes('tidal')
                     ? '1px solid rgba(6, 182, 212, 0.3)'
-                    : (current.format.toLowerCase().includes('dsf') || current.format.toLowerCase().includes('dff') || current.format.toLowerCase().includes('dsd'))
+                    : (shownFormat.toLowerCase().includes('dsf') || shownFormat.toLowerCase().includes('dff') || shownFormat.toLowerCase().includes('dsd'))
                     ? '1px solid rgba(255, 224, 130, 0.4)'
                     : undefined,
-                  color: current.format.toLowerCase().includes('tidal')
+                  color: shownFormat.toLowerCase().includes('tidal')
                     ? 'white'
-                    : (current.format.toLowerCase().includes('dsf') || current.format.toLowerCase().includes('dff') || current.format.toLowerCase().includes('dsd'))
+                    : (shownFormat.toLowerCase().includes('dsf') || shownFormat.toLowerCase().includes('dff') || shownFormat.toLowerCase().includes('dsd'))
                     ? '#0a0a0f'
                     : undefined,
-                  fontWeight: (current.format.toLowerCase().includes('dsf') || current.format.toLowerCase().includes('dff') || current.format.toLowerCase().includes('dsd'))
+                  fontWeight: (shownFormat.toLowerCase().includes('dsf') || shownFormat.toLowerCase().includes('dff') || shownFormat.toLowerCase().includes('dsd'))
                     ? 800
                     : undefined
                 }}
               >
-                {current.format.toUpperCase() === 'YOUTUBE DIRECT' ? 'WEB STREAM' : current.format.toUpperCase()}
+                {shownFormat.toUpperCase() === 'YOUTUBE DIRECT' ? 'WEB STREAM' : shownFormat.toUpperCase()}
               </span>
             )}
             {isCurrentCached && (

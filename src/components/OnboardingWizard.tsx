@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useStore } from '../store';
 import { useShallow } from 'zustand/react/shallow';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -13,6 +13,17 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 export function OnboardingWizard() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const stepPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    const element = dialog.current;
+    element?.showModal();
+    return () => {
+      element?.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
   const { 
     appMode, setAppMode,
     setOnboardingCompleted, setShowOnboarding,
@@ -232,8 +243,15 @@ export function OnboardingWizard() {
     : '139, 92, 246';
 
   return (
-    <div style={{
+    <dialog ref={dialog} className="onboarding-dialog" aria-label="Set up Aideo" aria-modal="true" onCancel={event => event.preventDefault()} style={{
       position: 'fixed',
+      margin: 0,
+      border: 0,
+      padding: 0,
+      width: '100vw',
+      height: '100vh',
+      maxWidth: 'none',
+      maxHeight: 'none',
       inset: 0,
       background: '#09090d',
       zIndex: 99999,
@@ -271,6 +289,7 @@ export function OnboardingWizard() {
         {step === 1 && (
           <motion.div 
             key="step1"
+            ref={stepPanel} tabIndex={-1} onAnimationComplete={() => stepPanel.current?.focus()}
             initial={{ opacity: 0, y: 30, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -30, scale: 0.96 }}
@@ -315,7 +334,7 @@ export function OnboardingWizard() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, width: '100%', marginBottom: 40 }}>
               {/* Option: Local Only */}
-              <motion.div
+              <motion.button type="button" aria-label="Local File Only Mode" aria-pressed={selectedMode === 'local'}
                 whileHover={{ scale: 1.02, translateY: -4 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleModeSelect('local')}
@@ -353,10 +372,10 @@ export function OnboardingWizard() {
                   {selectedMode === 'local' ? <Check size={14} /> : null}
                   {selectedMode === 'local' ? 'Selected' : 'Select local mode'}
                 </div>
-              </motion.div>
+              </motion.button>
 
               {/* Option: Hybrid Explorer */}
-              <motion.div
+              <motion.button type="button" aria-label="Hybrid Mode" aria-pressed={selectedMode === 'hybrid'}
                 whileHover={{ scale: 1.02, translateY: -4 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleModeSelect('hybrid')}
@@ -394,7 +413,7 @@ export function OnboardingWizard() {
                   {selectedMode === 'hybrid' ? <Check size={14} /> : null}
                   {selectedMode === 'hybrid' ? 'Selected' : 'Select hybrid mode'}
                 </div>
-              </motion.div>
+              </motion.button>
             </div>
 
             <button 
@@ -422,6 +441,7 @@ export function OnboardingWizard() {
         {step === 2 && (
           <motion.div 
             key="step2"
+            ref={stepPanel} tabIndex={-1} onAnimationComplete={() => stepPanel.current?.focus()}
             initial={{ opacity: 0, y: 30, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -30, scale: 0.96 }}
@@ -657,6 +677,7 @@ export function OnboardingWizard() {
         {step === 3 && (
           <motion.div 
             key="step3"
+            ref={stepPanel} tabIndex={-1} onAnimationComplete={() => stepPanel.current?.focus()}
             initial={{ opacity: 0, y: 30, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -30, scale: 0.96 }}
@@ -700,7 +721,7 @@ export function OnboardingWizard() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   {selectedMode === 'hybrid' && (
-                    <div 
+                    <button type="button" role="switch" aria-label="Web streaming and downloads" aria-checked={options.youtubeMusic}
                       className={`settings-ctrl-card ${options.youtubeMusic ? 'active' : ''}`}
                       onClick={() => handleToggleOption('youtubeMusic')}
                       style={{
@@ -716,10 +737,10 @@ export function OnboardingWizard() {
                         <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>Web streaming and downloads</div>
                         <div style={{ fontSize: 9.5, color: 'var(--text-dim)', lineHeight: 1.3, marginTop: 2 }}>Search, play, and download online audio using yt-dlp.</div>
                       </div>
-                    </div>
+                    </button>
                   )}
 
-                  <div 
+                  <button type="button" role="switch" aria-label="Discord Rich Presence (RPC)" aria-checked={options.discordRpc}
                     className={`settings-ctrl-card ${options.discordRpc ? 'active' : ''}`}
                     onClick={() => handleToggleOption('discordRpc')}
                     style={{
@@ -735,9 +756,9 @@ export function OnboardingWizard() {
                       <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>Discord Rich Presence (RPC)</div>
                       <div style={{ fontSize: 9.5, color: 'var(--text-dim)', lineHeight: 1.3, marginTop: 2 }}>Broadcasts cover artwork, active playback progress, and song titles onto profile badges.</div>
                     </div>
-                  </div>
+                  </button>
 
-                  <div 
+                  <button type="button" role="switch" aria-label="Last.fm Stats Scrobbling" aria-checked={options.lastfmScrobble}
                     className={`settings-ctrl-card ${options.lastfmScrobble ? 'active' : ''}`}
                     onClick={() => handleToggleOption('lastfmScrobble')}
                     style={{
@@ -753,9 +774,9 @@ export function OnboardingWizard() {
                       <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>Last.fm Stats Scrobbling</div>
                       <div style={{ fontSize: 9.5, color: 'var(--text-dim)', lineHeight: 1.3, marginTop: 2 }}>Syncs tracks scrobble transitions and displays history dashboard.</div>
                     </div>
-                  </div>
+                  </button>
 
-                  <div 
+                  <button type="button" role="switch" aria-label="ListenBrainz Scrobbling & Recs" aria-checked={options.listenbrainzScrobble}
                     className={`settings-ctrl-card ${options.listenbrainzScrobble ? 'active' : ''}`}
                     onClick={() => handleToggleOption('listenbrainzScrobble')}
                     style={{
@@ -771,7 +792,7 @@ export function OnboardingWizard() {
                       <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>ListenBrainz Scrobbling & Recs</div>
                       <div style={{ fontSize: 9.5, color: 'var(--text-dim)', lineHeight: 1.3, marginTop: 2 }}>Connects opensource listening feeds to MusicBrainz dataset.</div>
                     </div>
-                  </div>
+                  </button>
                 </div>
               </div>
             </div>
@@ -821,6 +842,7 @@ export function OnboardingWizard() {
         {step === 4 && (
           <motion.div 
             key="step4"
+            ref={stepPanel} tabIndex={-1} onAnimationComplete={() => stepPanel.current?.focus()}
             initial={{ opacity: 0, y: 30, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -30, scale: 0.96 }}
@@ -960,6 +982,6 @@ export function OnboardingWizard() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </dialog>
   );
 }

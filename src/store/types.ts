@@ -354,6 +354,8 @@ export interface PlaybackState {
   file_format?: string | null;
   is_buffering?: boolean;
   backend_position_secs?: number;
+  source_format?: AudioFormatSnapshot | null;
+  decoder_format?: AudioFormatSnapshot | null;
   effective_audio_path?: EffectiveAudioPath | null;
   signal_path?: SignalPathReport | any;
   attempt_id?: string;

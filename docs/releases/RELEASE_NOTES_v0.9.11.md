@@ -62,7 +62,7 @@ Welcome to **Aideo v0.9.11**! This milestone delivers critical reliability and p
 * **CI/CD Secrets Propagation**:
   - Release workflows now propagate Supabase configuration (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) for secure cloud sync and authentication in production builds.
 * **Pillar 4 Roadmap**:
-  - Outlined extensible pluggable song sources and unified discovery card architecture (`sourceProviders.ts`, `SourceBadge`) in `AIDEO_ROADMAP.md`.
+  - Outlined extensible pluggable song sources and unified discovery card architecture (`sourceProviders.ts`, `SourceBadge`) in [`AIDEO_ROADMAP.md`](../development/AIDEO_ROADMAP.md).
 
 ---
 

@@ -11,6 +11,12 @@ describe('Utility Functions', () => {
       expect(fmt(NaN)).toBe('0:00');
       expect(fmt(-10)).toBe('0:00');
     });
+
+    it('rejects non-finite durations while retaining minute-based formatting', () => {
+      expect(fmt(Infinity)).toBe('0:00');
+      expect(fmt(-Infinity)).toBe('0:00');
+      expect(fmt(3661)).toBe('61:01');
+    });
   });
 
   describe('baseName', () => {

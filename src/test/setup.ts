@@ -1,8 +1,21 @@
+/// <reference types="vitest/jsdom" />
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 import { MotionGlobalConfig } from 'framer-motion';
 
 MotionGlobalConfig.skipAnimations = true;
+
+// Node 26 exposes storage globals without usable storage; always use this test's jsdom origin.
+Object.defineProperties(globalThis, {
+  localStorage: { configurable: true, get: () => jsdom.window.localStorage },
+  sessionStorage: { configurable: true, get: () => jsdom.window.sessionStorage },
+});
+
+// jsdom exposes dialog elements but not their native opening/closing methods.
+Object.defineProperties(HTMLDialogElement.prototype, {
+  showModal: { configurable: true, writable: true, value() { this.open = true; } },
+  close: { configurable: true, writable: true, value() { this.open = false; } },
+});
 
 // Mock Tauri IPC window and invoke APIs for unit tests
 vi.mock('@tauri-apps/api/core', () => ({

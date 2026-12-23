@@ -9,7 +9,7 @@ import {
   Loader2
 } from 'lucide-react';
 import defaultCover from '../assets/default_cover.png';
-import { fmt, parseDuration, baseName, getStreamName, isRadioStream } from '../utils';
+import { fmt, parseDuration, baseName, getStreamName, isRadioStream, playingFormat } from '../utils';
 import { generateWaveformPeaks } from '../utils/waveform';
 import { getAudioPathPresentation } from '../utils/audioPath';
 import type { LyricLine } from '../store/types';
@@ -191,8 +191,9 @@ export function PlayerBar() {
   const isLive = isRadioStream(current, playbackCurrentTrack, duration);
 
   const renderQualityTag = () => {
-    if (!current?.format) return null;
-    const fmtLower = current.format.toLowerCase();
+    const shownFormat = playingFormat(current);
+    if (!shownFormat) return null;
+    const fmtLower = shownFormat.toLowerCase();
     const isHighRes = fmtLower === 'flac' || fmtLower === 'wav';
     const isDsd = fmtLower.includes('dsf') || fmtLower.includes('dff') || fmtLower.includes('dsd');
     const isDolby = fmtLower.includes('dolby') || fmtLower.includes('atmos');
@@ -217,7 +218,7 @@ export function PlayerBar() {
           fontWeight: isDsd ? 800 : undefined
         }}
       >
-        {current.format.toUpperCase() === 'YOUTUBE DIRECT' ? 'WEB STREAM' : current.format.toUpperCase()}
+        {shownFormat.toUpperCase() === 'YOUTUBE DIRECT' ? 'WEB STREAM' : shownFormat.toUpperCase()}
       </span>
     );
   };

@@ -43,6 +43,7 @@ import { TheaterLayoutSwitch } from './theater/TheaterLayoutSwitch';
 import { TheaterQueueDrawer } from './theater/TheaterQueueDrawer';
 import { TheaterSignalPathModal } from './theater/TheaterSignalPathModal';
 import { getAudioPathPresentation } from '../utils/audioPath';
+import { fmt } from '../utils';
 
 const THEATER_NAMES: Record<TheaterModeDesign, string> = {
   studio: 'Studio Deck',
@@ -56,12 +57,6 @@ export const THEATER_HUD_NAMES: Record<TheaterHudStyle, string> = {
   analog: 'Analog style',
 };
 
-function formatTime(secs: number) {
-  if (isNaN(secs) || secs < 0) return '0:00';
-  const m = Math.floor(secs / 60);
-  const s = Math.floor(secs % 60);
-  return `${m}:${s < 10 ? '0' : ''}${s}`;
-}
 
 function FullscreenMainContent({
   design,
@@ -172,7 +167,7 @@ function FullscreenHudProgress({
 
   return (
     <div className="fullscreen-hud-progress-wrap">
-      <span className="fullscreen-hud-time">{formatTime(playbackPositionSecs)}</span>
+      <span className="fullscreen-hud-time">{fmt(playbackPositionSecs)}</span>
       <div style={{ flex: 1, position: 'relative', height: 24, display: 'flex', alignItems: 'center' }}>
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', gap: 2, pointerEvents: 'none', padding: '0 2px' }}>
           {waveformPeaks.map((peak, idx) => {
@@ -211,7 +206,7 @@ function FullscreenHudProgress({
           }}
         />
       </div>
-      <span className="fullscreen-hud-time">{formatTime(trackDuration)}</span>
+      <span className="fullscreen-hud-time">{fmt(trackDuration)}</span>
     </div>
   );
 }

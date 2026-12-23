@@ -66,6 +66,14 @@ describe('Playback lifecycle attempt correlation', () => {
     listeners.forEach(handler => handler({ payload }));
   }
 
+  it('never advances a logical addon clock without native position updates', async () => {
+    useStore.setState({ currentTrack: { ...track, path: 'addon:fixture:tone' }, currentAttemptId: 'muted',
+      playback: { ...useStore.getState().playback, current_track: 'http://127.0.0.1/audio.wav',
+        attempt_id: 'muted', status: 'Playing', is_buffering: false, position_secs: 0, backend_position_secs: 0, volume: 0 } });
+    await act(async () => { await new Promise<void>(resolve => setTimeout(resolve, 350)); });
+    expect(useStore.getState().playback.position_secs).toBe(0);
+  });
+
   it('ignores stale same-path ready, end, error and buffering events after replay', async () => {
     const playNext = vi.fn();
     useStore.setState({ playNext, currentTrack: track, currentAttemptId: 'new', playback: {
@@ -86,6 +94,8 @@ describe('Playback lifecycle attempt correlation', () => {
     emit('stream-buffering-start', { path: track.path, attempt_id: 'new' });
     expect(useStore.getState().playback.is_buffering).toBe(true);
     emit('stream-buffering-end', { path: track.path, attempt_id: 'new' });
+    expect(useStore.getState().playback.is_buffering).toBe(true);
+    emit('playback-ready', { path: track.path, attempt_id: 'new' });
     expect(useStore.getState().playback.is_buffering).toBe(false);
     emit('track-ended', { path: track.path, attempt_id: 'new' });
     emit('track-ended', { path: track.path, attempt_id: 'new' });
@@ -198,7 +208,7 @@ describe('Playback lifecycle attempt correlation', () => {
     });
     expect(screen.getByText('Cannot open selected folder')).toBeInTheDocument();
   });
-  it('ignores stale buffering feedback and clears the live buffering card on completion', async () => {
+  it('ignores stale buffering feedback and waits for native readiness after download completion', async () => {
     useStore.setState({ currentTrack: track, currentAttemptId: 'live', playback: {
       ...useStore.getState().playback, current_track: track.path, attempt_id: 'live', status: 'Playing', position_secs: 0, is_buffering: false,
     } });
@@ -210,6 +220,8 @@ describe('Playback lifecycle attempt correlation', () => {
     expect(screen.getByText('Buffering audio stream...')).toBeInTheDocument();
     act(() => emit('stream-buffering-end', { path: track.path, attempt_id: 'live' }));
     await waitFor(() => expect(screen.queryByText('Buffering audio stream...')).toBeNull());
+    expect(useStore.getState().playback.is_buffering).toBe(true);
+    act(() => emit('playback-ready', { path: track.path, attempt_id: 'live' }));
     expect(useStore.getState().playback.is_buffering).toBe(false);
   });
   it('user stop clears live buffering immediately even when the old native end is discarded', async () => {

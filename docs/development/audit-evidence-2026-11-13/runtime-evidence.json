@@ -1,0 +1,1310 @@
+{
+  "binary": {
+    "path": "src-tauri/target/debug/aideo.exe",
+    "size": 69565440,
+    "modified": "2026-11-13T02:45:50.644Z"
+  },
+  "origin": "http://localhost:1420/",
+  "originalPid": 27840,
+  "restartedPid": 27776,
+  "cdpPort": 52418,
+  "fixture": {
+    "id": "net.audit-independent.tone-1794537629449",
+    "manifest": "http://127.0.0.1:58131/manifest.json"
+  },
+  "lifecycle": {
+    "before": {
+      "status": "Stopped",
+      "volume": 1,
+      "exclusive": false,
+      "bit_perfect": false
+    },
+    "installed": {
+      "id": "net.audit-independent.tone-1794537629449",
+      "name": "Independent Audit Tone",
+      "version": "1.0.0",
+      "description": null,
+      "icon": null,
+      "resources": [
+        "search",
+        "stream"
+      ],
+      "content_type": "music",
+      "auth": null,
+      "origin": "http://127.0.0.1:58131",
+      "builtin": false,
+      "enabled": true
+    },
+    "listed": {
+      "id": "net.audit-independent.tone-1794537629449",
+      "name": "Independent Audit Tone",
+      "version": "1.0.0",
+      "description": null,
+      "icon": null,
+      "resources": [
+        "search",
+        "stream"
+      ],
+      "content_type": "music",
+      "auth": null,
+      "origin": "http://127.0.0.1:58131",
+      "builtin": false,
+      "enabled": true
+    },
+    "searched": [
+      {
+        "id": "net.audit-independent.tone-1794537629449:safe-tone",
+        "title": "Independent Audit Tone",
+        "artist": "Disposable Local Fixture",
+        "album": "",
+        "duration": 8,
+        "cover_url": null,
+        "recording_evidence": {
+          "isrc": null,
+          "upc": null,
+          "version": null
+        },
+        "catalog_quality": {
+          "lossless": true,
+          "sample_rate": 44100,
+          "bit_depth": 16,
+          "codec": "wav"
+        }
+      }
+    ],
+    "disabledError": "Addon is disabled or invalid",
+    "disabledListed": {
+      "id": "net.audit-independent.tone-1794537629449",
+      "name": "Independent Audit Tone",
+      "version": "1.0.0",
+      "description": null,
+      "icon": null,
+      "resources": [
+        "search",
+        "stream"
+      ],
+      "content_type": "music",
+      "auth": null,
+      "origin": "http://127.0.0.1:58131",
+      "builtin": false,
+      "enabled": false
+    },
+    "resolved": {
+      "url": "http://127.0.0.1:58131/audio.wav",
+      "quality": {
+        "lossless": true,
+        "sample_rate": 44100,
+        "bit_depth": 16,
+        "codec": "wav"
+      }
+    }
+  },
+  "playback": {
+    "localPlaying": {
+      "status": "Playing",
+      "path": "C:/Users/Alirul/AppData/Local/Temp/aideo-backend-audit/safe-tone.wav",
+      "position": 0.28813860544217684,
+      "fileRate": 44100,
+      "fileChannels": 1,
+      "deviceRate": 48000,
+      "signal": {
+        "color_tone": "purple",
+        "overall_fidelity": "Enhanced",
+        "stages": [
+          {
+            "details": [
+              [
+                "Sample Rate",
+                "44100 Hz"
+              ],
+              [
+                "Channels",
+                "1 (Mono)"
+              ],
+              [
+                "Bit Depth",
+                "16-bit"
+              ]
+            ],
+            "stage_id": "source",
+            "status": "lossless",
+            "subtitle": "WAV",
+            "title": "Source Format"
+          },
+          {
+            "details": [
+              [
+                "Engine",
+                "Symphonia Core"
+              ],
+              [
+                "Internal Precision",
+                "32-bit Floating Point (f32)"
+              ],
+              [
+                "Sample Integrity",
+                "Lossless PCM"
+              ]
+            ],
+            "stage_id": "decoder",
+            "status": "lossless",
+            "subtitle": "f32 PCM Internal Bus",
+            "title": "Symphonia Audio Decoder"
+          },
+          {
+            "details": [
+              [
+                "Volume",
+                "5%"
+              ],
+              [
+                "ReplayGain",
+                "Bypassed / Off"
+              ]
+            ],
+            "stage_id": "volume_leveling",
+            "status": "enhanced",
+            "subtitle": "Volume & Peak Normalization",
+            "title": "ReplayGain / LUFS"
+          },
+          {
+            "details": [
+              [
+                "Active Bands",
+                "0"
+              ],
+              [
+                "Status",
+                "Bypassed"
+              ]
+            ],
+            "stage_id": "parametric_eq",
+            "status": "bypassed",
+            "subtitle": "10-Band Precision EQ",
+            "title": "Biquad Parametric EQ"
+          },
+          {
+            "details": [
+              [
+                "Convolution",
+                "Disabled"
+              ],
+              [
+                "Crossfeed",
+                "Disabled"
+              ],
+              [
+                "Width",
+                "100%"
+              ]
+            ],
+            "stage_id": "acoustics_spatial",
+            "status": "bypassed",
+            "subtitle": "Convolution & Crossfeed",
+            "title": "Acoustics & Spatial Processing"
+          },
+          {
+            "details": [
+              [
+                "Input Rate",
+                "44100 Hz"
+              ],
+              [
+                "Output Rate",
+                "48000 Hz"
+              ],
+              [
+                "Status",
+                "Sinc Interpolation (linear)"
+              ]
+            ],
+            "stage_id": "resampler",
+            "status": "enhanced",
+            "subtitle": "Sample Rate Conversion",
+            "title": "Rubato Sinc Resampler"
+          },
+          {
+            "details": [
+              [
+                "Driver",
+                "WASAPI (Shared)"
+              ],
+              [
+                "Latency",
+                "0 ms"
+              ]
+            ],
+            "stage_id": "output_endpoint",
+            "status": "lossless",
+            "subtitle": "Default Audio Endpoint (Shared)",
+            "title": "Hardware Endpoint"
+          }
+        ]
+      }
+    },
+    "localPaused": {
+      "status": "Paused",
+      "path": "C:/Users/Alirul/AppData/Local/Temp/aideo-backend-audit/safe-tone.wav",
+      "position": 0.29815022675736946,
+      "fileRate": 44100,
+      "fileChannels": 1,
+      "deviceRate": 48000,
+      "signal": {
+        "color_tone": "purple",
+        "overall_fidelity": "Enhanced",
+        "stages": [
+          {
+            "details": [
+              [
+                "Sample Rate",
+                "44100 Hz"
+              ],
+              [
+                "Channels",
+                "1 (Mono)"
+              ],
+              [
+                "Bit Depth",
+                "16-bit"
+              ]
+            ],
+            "stage_id": "source",
+            "status": "lossless",
+            "subtitle": "WAV",
+            "title": "Source Format"
+          },
+          {
+            "details": [
+              [
+                "Engine",
+                "Symphonia Core"
+              ],
+              [
+                "Internal Precision",
+                "32-bit Floating Point (f32)"
+              ],
+              [
+                "Sample Integrity",
+                "Lossless PCM"
+              ]
+            ],
+            "stage_id": "decoder",
+            "status": "lossless",
+            "subtitle": "f32 PCM Internal Bus",
+            "title": "Symphonia Audio Decoder"
+          },
+          {
+            "details": [
+              [
+                "Volume",
+                "5%"
+              ],
+              [
+                "ReplayGain",
+                "Bypassed / Off"
+              ]
+            ],
+            "stage_id": "volume_leveling",
+            "status": "enhanced",
+            "subtitle": "Volume & Peak Normalization",
+            "title": "ReplayGain / LUFS"
+          },
+          {
+            "details": [
+              [
+                "Active Bands",
+                "0"
+              ],
+              [
+                "Status",
+                "Bypassed"
+              ]
+            ],
+            "stage_id": "parametric_eq",
+            "status": "bypassed",
+            "subtitle": "10-Band Precision EQ",
+            "title": "Biquad Parametric EQ"
+          },
+          {
+            "details": [
+              [
+                "Convolution",
+                "Disabled"
+              ],
+              [
+                "Crossfeed",
+                "Disabled"
+              ],
+              [
+                "Width",
+                "100%"
+              ]
+            ],
+            "stage_id": "acoustics_spatial",
+            "status": "bypassed",
+            "subtitle": "Convolution & Crossfeed",
+            "title": "Acoustics & Spatial Processing"
+          },
+          {
+            "details": [
+              [
+                "Input Rate",
+                "44100 Hz"
+              ],
+              [
+                "Output Rate",
+                "48000 Hz"
+              ],
+              [
+                "Status",
+                "Sinc Interpolation (linear)"
+              ]
+            ],
+            "stage_id": "resampler",
+            "status": "enhanced",
+            "subtitle": "Sample Rate Conversion",
+            "title": "Rubato Sinc Resampler"
+          },
+          {
+            "details": [
+              [
+                "Driver",
+                "WASAPI (Shared)"
+              ],
+              [
+                "Latency",
+                "0 ms"
+              ]
+            ],
+            "stage_id": "output_endpoint",
+            "status": "lossless",
+            "subtitle": "Default Audio Endpoint (Shared)",
+            "title": "Hardware Endpoint"
+          }
+        ]
+      }
+    },
+    "localResumed": {
+      "status": "Playing",
+      "path": "C:/Users/Alirul/AppData/Local/Temp/aideo-backend-audit/safe-tone.wav",
+      "position": 0.3081502267573697,
+      "fileRate": 44100,
+      "fileChannels": 1,
+      "deviceRate": 48000,
+      "signal": {
+        "color_tone": "purple",
+        "overall_fidelity": "Enhanced",
+        "stages": [
+          {
+            "details": [
+              [
+                "Sample Rate",
+                "44100 Hz"
+              ],
+              [
+                "Channels",
+                "1 (Mono)"
+              ],
+              [
+                "Bit Depth",
+                "16-bit"
+              ]
+            ],
+            "stage_id": "source",
+            "status": "lossless",
+            "subtitle": "WAV",
+            "title": "Source Format"
+          },
+          {
+            "details": [
+              [
+                "Engine",
+                "Symphonia Core"
+              ],
+              [
+                "Internal Precision",
+                "32-bit Floating Point (f32)"
+              ],
+              [
+                "Sample Integrity",
+                "Lossless PCM"
+              ]
+            ],
+            "stage_id": "decoder",
+            "status": "lossless",
+            "subtitle": "f32 PCM Internal Bus",
+            "title": "Symphonia Audio Decoder"
+          },
+          {
+            "details": [
+              [
+                "Volume",
+                "5%"
+              ],
+              [
+                "ReplayGain",
+                "Bypassed / Off"
+              ]
+            ],
+            "stage_id": "volume_leveling",
+            "status": "enhanced",
+            "subtitle": "Volume & Peak Normalization",
+            "title": "ReplayGain / LUFS"
+          },
+          {
+            "details": [
+              [
+                "Active Bands",
+                "0"
+              ],
+              [
+                "Status",
+                "Bypassed"
+              ]
+            ],
+            "stage_id": "parametric_eq",
+            "status": "bypassed",
+            "subtitle": "10-Band Precision EQ",
+            "title": "Biquad Parametric EQ"
+          },
+          {
+            "details": [
+              [
+                "Convolution",
+                "Disabled"
+              ],
+              [
+                "Crossfeed",
+                "Disabled"
+              ],
+              [
+                "Width",
+                "100%"
+              ]
+            ],
+            "stage_id": "acoustics_spatial",
+            "status": "bypassed",
+            "subtitle": "Convolution & Crossfeed",
+            "title": "Acoustics & Spatial Processing"
+          },
+          {
+            "details": [
+              [
+                "Input Rate",
+                "44100 Hz"
+              ],
+              [
+                "Output Rate",
+                "48000 Hz"
+              ],
+              [
+                "Status",
+                "Sinc Interpolation (linear)"
+              ]
+            ],
+            "stage_id": "resampler",
+            "status": "enhanced",
+            "subtitle": "Sample Rate Conversion",
+            "title": "Rubato Sinc Resampler"
+          },
+          {
+            "details": [
+              [
+                "Driver",
+                "WASAPI (Shared)"
+              ],
+              [
+                "Latency",
+                "0 ms"
+              ]
+            ],
+            "stage_id": "output_endpoint",
+            "status": "lossless",
+            "subtitle": "Default Audio Endpoint (Shared)",
+            "title": "Hardware Endpoint"
+          }
+        ]
+      }
+    },
+    "localStopped": {
+      "status": "Stopped",
+      "path": null,
+      "position": 0,
+      "fileRate": 44100,
+      "fileChannels": 1,
+      "deviceRate": 48000,
+      "signal": {
+        "color_tone": "purple",
+        "overall_fidelity": "Enhanced",
+        "stages": [
+          {
+            "details": [
+              [
+                "Sample Rate",
+                "44100 Hz"
+              ],
+              [
+                "Channels",
+                "1 (Mono)"
+              ],
+              [
+                "Bit Depth",
+                "16/24-bit"
+              ]
+            ],
+            "stage_id": "source",
+            "status": "lossless",
+            "subtitle": "WAV",
+            "title": "Source Format"
+          },
+          {
+            "details": [
+              [
+                "Engine",
+                "Symphonia Core"
+              ],
+              [
+                "Internal Precision",
+                "32-bit Floating Point (f32)"
+              ],
+              [
+                "Sample Integrity",
+                "Lossless PCM"
+              ]
+            ],
+            "stage_id": "decoder",
+            "status": "lossless",
+            "subtitle": "f32 PCM Internal Bus",
+            "title": "Symphonia Audio Decoder"
+          },
+          {
+            "details": [
+              [
+                "Volume",
+                "5%"
+              ],
+              [
+                "ReplayGain",
+                "Bypassed / Off"
+              ]
+            ],
+            "stage_id": "volume_leveling",
+            "status": "enhanced",
+            "subtitle": "Volume & Peak Normalization",
+            "title": "ReplayGain / LUFS"
+          },
+          {
+            "details": [
+              [
+                "Active Bands",
+                "0"
+              ],
+              [
+                "Status",
+                "Bypassed"
+              ]
+            ],
+            "stage_id": "parametric_eq",
+            "status": "bypassed",
+            "subtitle": "10-Band Precision EQ",
+            "title": "Biquad Parametric EQ"
+          },
+          {
+            "details": [
+              [
+                "Convolution",
+                "Disabled"
+              ],
+              [
+                "Crossfeed",
+                "Disabled"
+              ],
+              [
+                "Width",
+                "100%"
+              ]
+            ],
+            "stage_id": "acoustics_spatial",
+            "status": "bypassed",
+            "subtitle": "Convolution & Crossfeed",
+            "title": "Acoustics & Spatial Processing"
+          },
+          {
+            "details": [
+              [
+                "Input Rate",
+                "44100 Hz"
+              ],
+              [
+                "Output Rate",
+                "48000 Hz"
+              ],
+              [
+                "Status",
+                "Sinc Interpolation (linear)"
+              ]
+            ],
+            "stage_id": "resampler",
+            "status": "enhanced",
+            "subtitle": "Sample Rate Conversion",
+            "title": "Rubato Sinc Resampler"
+          },
+          {
+            "details": [
+              [
+                "Driver",
+                "WASAPI (Shared)"
+              ],
+              [
+                "Latency",
+                "0 ms"
+              ]
+            ],
+            "stage_id": "output_endpoint",
+            "status": "lossless",
+            "subtitle": "Default Audio Endpoint (Shared)",
+            "title": "Hardware Endpoint"
+          }
+        ]
+      }
+    },
+    "addonPlaying": {
+      "status": "Playing",
+      "path": "http://127.0.0.1:58131/audio.wav",
+      "position": 0.20492531179138318,
+      "fileRate": 44100,
+      "fileChannels": 2,
+      "deviceRate": 48000,
+      "signal": {
+        "color_tone": "purple",
+        "overall_fidelity": "Enhanced",
+        "stages": [
+          {
+            "details": [
+              [
+                "Sample Rate",
+                "44100 Hz"
+              ],
+              [
+                "Channels",
+                "2 (Stereo)"
+              ],
+              [
+                "Bit Depth",
+                "24-bit"
+              ]
+            ],
+            "stage_id": "source",
+            "status": "lossless",
+            "subtitle": "HTTP Stream",
+            "title": "Source Format"
+          },
+          {
+            "details": [
+              [
+                "Engine",
+                "Symphonia Core"
+              ],
+              [
+                "Internal Precision",
+                "32-bit Floating Point (f32)"
+              ],
+              [
+                "Sample Integrity",
+                "Lossless PCM"
+              ]
+            ],
+            "stage_id": "decoder",
+            "status": "lossless",
+            "subtitle": "f32 PCM Internal Bus",
+            "title": "Symphonia Audio Decoder"
+          },
+          {
+            "details": [
+              [
+                "Volume",
+                "5%"
+              ],
+              [
+                "ReplayGain",
+                "Bypassed / Off"
+              ]
+            ],
+            "stage_id": "volume_leveling",
+            "status": "enhanced",
+            "subtitle": "Volume & Peak Normalization",
+            "title": "ReplayGain / LUFS"
+          },
+          {
+            "details": [
+              [
+                "Active Bands",
+                "0"
+              ],
+              [
+                "Status",
+                "Bypassed"
+              ]
+            ],
+            "stage_id": "parametric_eq",
+            "status": "bypassed",
+            "subtitle": "10-Band Precision EQ",
+            "title": "Biquad Parametric EQ"
+          },
+          {
+            "details": [
+              [
+                "Convolution",
+                "Disabled"
+              ],
+              [
+                "Crossfeed",
+                "Disabled"
+              ],
+              [
+                "Width",
+                "100%"
+              ]
+            ],
+            "stage_id": "acoustics_spatial",
+            "status": "bypassed",
+            "subtitle": "Convolution & Crossfeed",
+            "title": "Acoustics & Spatial Processing"
+          },
+          {
+            "details": [
+              [
+                "Input Rate",
+                "44100 Hz"
+              ],
+              [
+                "Output Rate",
+                "48000 Hz"
+              ],
+              [
+                "Status",
+                "Sinc Interpolation (linear)"
+              ]
+            ],
+            "stage_id": "resampler",
+            "status": "enhanced",
+            "subtitle": "Sample Rate Conversion",
+            "title": "Rubato Sinc Resampler"
+          },
+          {
+            "details": [
+              [
+                "Driver",
+                "WASAPI (Shared)"
+              ],
+              [
+                "Latency",
+                "0 ms"
+              ]
+            ],
+            "stage_id": "output_endpoint",
+            "status": "lossless",
+            "subtitle": "Default Audio Endpoint (Shared)",
+            "title": "Hardware Endpoint"
+          }
+        ]
+      }
+    },
+    "addonSeek": {
+      "status": "Playing",
+      "path": "http://127.0.0.1:58131/audio.wav",
+      "position": 3,
+      "fileRate": 44100,
+      "fileChannels": 1,
+      "deviceRate": 48000,
+      "signal": {
+        "color_tone": "purple",
+        "overall_fidelity": "Enhanced",
+        "stages": [
+          {
+            "details": [
+              [
+                "Sample Rate",
+                "44100 Hz"
+              ],
+              [
+                "Channels",
+                "1 (Mono)"
+              ],
+              [
+                "Bit Depth",
+                "16/24-bit"
+              ]
+            ],
+            "stage_id": "source",
+            "status": "lossless",
+            "subtitle": "HTTP Stream",
+            "title": "Source Format"
+          },
+          {
+            "details": [
+              [
+                "Engine",
+                "Symphonia Core"
+              ],
+              [
+                "Internal Precision",
+                "32-bit Floating Point (f32)"
+              ],
+              [
+                "Sample Integrity",
+                "Lossless PCM"
+              ]
+            ],
+            "stage_id": "decoder",
+            "status": "lossless",
+            "subtitle": "f32 PCM Internal Bus",
+            "title": "Symphonia Audio Decoder"
+          },
+          {
+            "details": [
+              [
+                "Volume",
+                "5%"
+              ],
+              [
+                "ReplayGain",
+                "Bypassed / Off"
+              ]
+            ],
+            "stage_id": "volume_leveling",
+            "status": "enhanced",
+            "subtitle": "Volume & Peak Normalization",
+            "title": "ReplayGain / LUFS"
+          },
+          {
+            "details": [
+              [
+                "Active Bands",
+                "0"
+              ],
+              [
+                "Status",
+                "Bypassed"
+              ]
+            ],
+            "stage_id": "parametric_eq",
+            "status": "bypassed",
+            "subtitle": "10-Band Precision EQ",
+            "title": "Biquad Parametric EQ"
+          },
+          {
+            "details": [
+              [
+                "Convolution",
+                "Disabled"
+              ],
+              [
+                "Crossfeed",
+                "Disabled"
+              ],
+              [
+                "Width",
+                "100%"
+              ]
+            ],
+            "stage_id": "acoustics_spatial",
+            "status": "bypassed",
+            "subtitle": "Convolution & Crossfeed",
+            "title": "Acoustics & Spatial Processing"
+          },
+          {
+            "details": [
+              [
+                "Input Rate",
+                "44100 Hz"
+              ],
+              [
+                "Output Rate",
+                "48000 Hz"
+              ],
+              [
+                "Status",
+                "Sinc Interpolation (linear)"
+              ]
+            ],
+            "stage_id": "resampler",
+            "status": "enhanced",
+            "subtitle": "Sample Rate Conversion",
+            "title": "Rubato Sinc Resampler"
+          },
+          {
+            "details": [
+              [
+                "Driver",
+                "WASAPI (Shared)"
+              ],
+              [
+                "Latency",
+                "0 ms"
+              ]
+            ],
+            "stage_id": "output_endpoint",
+            "status": "lossless",
+            "subtitle": "Default Audio Endpoint (Shared)",
+            "title": "Hardware Endpoint"
+          }
+        ]
+      }
+    },
+    "addonStopped": {
+      "status": "Stopped",
+      "path": null,
+      "position": 0,
+      "fileRate": 44100,
+      "fileChannels": 1,
+      "deviceRate": 48000,
+      "signal": {
+        "color_tone": "purple",
+        "overall_fidelity": "Enhanced",
+        "stages": [
+          {
+            "details": [
+              [
+                "Sample Rate",
+                "44100 Hz"
+              ],
+              [
+                "Channels",
+                "1 (Mono)"
+              ],
+              [
+                "Bit Depth",
+                "16/24-bit"
+              ]
+            ],
+            "stage_id": "source",
+            "status": "lossless",
+            "subtitle": "HTTP Stream",
+            "title": "Source Format"
+          },
+          {
+            "details": [
+              [
+                "Engine",
+                "Symphonia Core"
+              ],
+              [
+                "Internal Precision",
+                "32-bit Floating Point (f32)"
+              ],
+              [
+                "Sample Integrity",
+                "Lossless PCM"
+              ]
+            ],
+            "stage_id": "decoder",
+            "status": "lossless",
+            "subtitle": "f32 PCM Internal Bus",
+            "title": "Symphonia Audio Decoder"
+          },
+          {
+            "details": [
+              [
+                "Volume",
+                "5%"
+              ],
+              [
+                "ReplayGain",
+                "Bypassed / Off"
+              ]
+            ],
+            "stage_id": "volume_leveling",
+            "status": "enhanced",
+            "subtitle": "Volume & Peak Normalization",
+            "title": "ReplayGain / LUFS"
+          },
+          {
+            "details": [
+              [
+                "Active Bands",
+                "0"
+              ],
+              [
+                "Status",
+                "Bypassed"
+              ]
+            ],
+            "stage_id": "parametric_eq",
+            "status": "bypassed",
+            "subtitle": "10-Band Precision EQ",
+            "title": "Biquad Parametric EQ"
+          },
+          {
+            "details": [
+              [
+                "Convolution",
+                "Disabled"
+              ],
+              [
+                "Crossfeed",
+                "Disabled"
+              ],
+              [
+                "Width",
+                "100%"
+              ]
+            ],
+            "stage_id": "acoustics_spatial",
+            "status": "bypassed",
+            "subtitle": "Convolution & Crossfeed",
+            "title": "Acoustics & Spatial Processing"
+          },
+          {
+            "details": [
+              [
+                "Input Rate",
+                "44100 Hz"
+              ],
+              [
+                "Output Rate",
+                "48000 Hz"
+              ],
+              [
+                "Status",
+                "Sinc Interpolation (linear)"
+              ]
+            ],
+            "stage_id": "resampler",
+            "status": "enhanced",
+            "subtitle": "Sample Rate Conversion",
+            "title": "Rubato Sinc Resampler"
+          },
+          {
+            "details": [
+              [
+                "Driver",
+                "WASAPI (Shared)"
+              ],
+              [
+                "Latency",
+                "0 ms"
+              ]
+            ],
+            "stage_id": "output_endpoint",
+            "status": "lossless",
+            "subtitle": "Default Audio Endpoint (Shared)",
+            "title": "Hardware Endpoint"
+          }
+        ]
+      }
+    }
+  },
+  "restart": {
+    "entry": {
+      "id": "net.audit-independent.tone-1794537629449",
+      "name": "Independent Audit Tone",
+      "version": "1.0.0",
+      "description": null,
+      "icon": null,
+      "resources": [
+        "search",
+        "stream"
+      ],
+      "content_type": "music",
+      "auth": null,
+      "origin": "http://127.0.0.1:58131",
+      "builtin": false,
+      "enabled": false
+    },
+    "disabledError": "Addon is disabled or invalid",
+    "results": [
+      {
+        "id": "net.audit-independent.tone-1794537629449:safe-tone",
+        "title": "Independent Audit Tone",
+        "artist": "Disposable Local Fixture",
+        "album": "",
+        "duration": 8,
+        "cover_url": null,
+        "recording_evidence": {
+          "isrc": null,
+          "upc": null,
+          "version": null
+        },
+        "catalog_quality": {
+          "lossless": true,
+          "sample_rate": 44100,
+          "bit_depth": 16,
+          "codec": "wav"
+        }
+      }
+    ],
+    "status": "Stopped",
+    "volume": 1
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/manifest.json",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=Independent+Audit+Tone"
+    },
+    {
+      "method": "GET",
+      "path": "/stream/safe-tone",
+      "query": "?quality=best_available"
+    },
+    {
+      "method": "GET",
+      "path": "/audio.wav",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=tone"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=ILLIT"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=IVE"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=LE+SSERAFIM"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=Independent+Audit+Tone"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=Independent+Audit+Tone"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=disposable+local+fixture+independent+audit+tone"
+    },
+    {
+      "method": "GET",
+      "path": "/stream/safe-tone",
+      "query": "?quality=best_available"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=Disposable+Local+Fixture+Independent+Audit+Tone"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=Disposable+Local+Fixture+Independent+Audit+Tone"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=disposable+local+fixture+independent+audit+tone"
+    },
+    {
+      "method": "GET",
+      "path": "/stream/safe-tone",
+      "query": "?quality=best_available"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=Disposable+Local+Fixture+Independent+Audit+Tone"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=disposable+local+fixture+independent+audit+tone"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=ILLIT"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=IVE"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=Hearts2Hearts"
+    },
+    {
+      "method": "GET",
+      "path": "/search",
+      "query": "?q=Independent+Audit+Tone"
+    }
+  ],
+  "updaterBefore": {
+    "size": 23575744,
+    "modified": "2026-10-30T02:21:42.661Z"
+  },
+  "updaterAfter": {
+    "size": 23575744,
+    "modified": "2026-10-30T02:21:42.661Z"
+  },
+  "cleanup": {
+    "ipc": {
+      "listed": false,
+      "searchError": "Addon is not installed",
+      "status": "Stopped",
+      "volume": 1
+    },
+    "rows": {
+      "addons": {
+        "count": 0
+      },
+      "preferences": {
+        "count": 0
+      },
+      "tracks": {
+        "count": 0
+      },
+      "history": {
+        "count": 0
+      }
+    },
+    "deletedPreferenceRows": 1,
+    "deletedFixtureHistoryRows": 3,
+    "removedCache": [
+      "1db03adfc907931274f567c298ea725e.cache"
+    ],
+    "tempAudioRemoved": true,
+    "nativeTempRemoved": true,
+    "webviewProfileRemoved": true,
+    "appTerminated": true,
+    "fixtureServerStopped": true,
+    "updaterAfter": {
+      "size": 23575744,
+      "modified": "2026-10-30T02:21:42.661Z"
+    },
+    "frontendBrowserHandlesReleased": true,
+    "vite": {
+      "stoppedOwnedVitePids": [
+        17708,
+        24128,
+        28092,
+        13368,
+        30004,
+        27064
+      ],
+      "probe": "TypeError: ECONNRESET: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()"
+    },
+    "fixturePlaylistRows": 0,
+    "queueSessionTables": "none"
+  }
+}

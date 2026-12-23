@@ -97,6 +97,16 @@ describe('Player shortcut routing', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves Space to focused controls instead of toggling playback', () => {
+    const pauseTrack = vi.fn();
+    useStore.setState({ pauseTrack, playback: { ...originalState.playback, status: 'Playing' } });
+    const view = render(createElement('button', null, 'Settings'));
+    const button = view.getByRole('button', { name: 'Settings' });
+    button.focus();
+    expect(fireEvent.keyDown(button, { key: ' ' })).toBe(true);
+    expect(pauseTrack).not.toHaveBeenCalled();
+  });
+
   it('allows held volume keys and routes fullscreen to the native command', async () => {
     const setVolume = vi.fn();
     useStore.setState({ setVolume, playback: { ...originalState.playback, volume: 0.5 } });

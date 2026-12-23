@@ -1,0 +1,23 @@
+{
+  "productName": "Aideo Acceptance",
+  "identifier": "com.alirul.aideo-acceptance",
+  "app": {
+    "windows": [{
+      "label": "main",
+      "title": "Aideo Acceptance",
+      "width": 1000,
+      "height": 700,
+      "dragDropEnabled": false
+    }]
+  },
+  "bundle": {
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["aideo-acceptance"]
+      }
+    }
+  }
+}

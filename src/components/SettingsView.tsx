@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { useStore } from '../store';
 import { useUpdaterStore } from '../store/updaterStore';
 import { PlayerBarDesign, AideoPageDesign, LibraryDesign, TheaterModeDesign, TheaterHudStyle, StreamingQuality, PlaybackSource, CanvasMode } from '../store/types';
@@ -57,11 +57,13 @@ const GOOGLE_FONTS = [
 interface SlidingSwitchProps {
   checked: boolean;
   onChange: () => void;
+  label: string;
+  disabled?: boolean;
 }
 
-function SlidingSwitch({ checked, onChange }: SlidingSwitchProps) {
+function SlidingSwitch({ checked, onChange, label, disabled }: SlidingSwitchProps) {
   return (
-    <motion.div 
+    <motion.button type="button" role="switch" aria-label={label} aria-checked={checked} disabled={disabled} className="settings-switch"
       onClick={onChange}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
@@ -91,8 +93,22 @@ function SlidingSwitch({ checked, onChange }: SlidingSwitchProps) {
           boxShadow: '0 2px 4px rgba(0, 0, 0, 0.25)',
         }}
       />
-    </motion.div>
+    </motion.button>
   );
+}
+
+function SettingsDialog({ label, onClose, children, style }: { label: string; onClose: () => void; children: ReactNode; style: React.CSSProperties }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    const element = dialog.current;
+    element?.showModal();
+    return () => {
+      element?.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
+  return <dialog ref={dialog} aria-label={label} aria-modal="true" className="settings-modal-dialog" style={style} onCancel={event => { event.preventDefault(); onClose(); }}>{children}</dialog>;
 }
 
 interface StreamingQualityControlProps {
@@ -994,7 +1010,7 @@ export function SettingsView() {
             </div>
             <div className="settings-theme-grid">
               {/* Dynamic / System chip */}
-              <div 
+              <button type="button" aria-pressed={themeMode === 'dynamic'} 
                 className={`settings-theme-chip ${themeMode === 'dynamic' ? 'active' : ''}`}
                 onClick={() => setThemeMode('dynamic')}
               >
@@ -1005,10 +1021,10 @@ export function SettingsView() {
                   <div className="settings-chip-name">Album Dynamic</div>
                   <div className="settings-chip-desc">Extracted from cover art</div>
                 </div>
-              </div>
+              </button>
 
               {/* Windows Accent chip */}
-              <div 
+              <button type="button" aria-pressed={themeMode === 'windows'} 
                 className={`settings-theme-chip ${themeMode === 'windows' ? 'active' : ''}`}
                 onClick={() => setThemeMode('windows')}
               >
@@ -1019,13 +1035,13 @@ export function SettingsView() {
                   <div className="settings-chip-name">Windows Accent</div>
                   <div className="settings-chip-desc">Sync with OS color</div>
                 </div>
-              </div>
+              </button>
 
               {/* Standard chips */}
               {PRESET_THEMES.map((theme) => {
                 const isActive = themeMode === 'preset' && presetColor.toLowerCase() === theme.color.toLowerCase();
                 return (
-                  <div 
+                  <button type="button" aria-pressed={isActive} 
                     key={theme.name}
                     className={`settings-theme-chip ${isActive ? 'active' : ''}`}
                     onClick={() => handleSelectPreset(theme)}
@@ -1035,7 +1051,7 @@ export function SettingsView() {
                       <div className="settings-chip-name">{theme.name}</div>
                       <div className="settings-chip-desc">{theme.description}</div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
 
@@ -1383,7 +1399,7 @@ export function SettingsView() {
                           <ArrowDown size={13} />
                         </button>
                       </div>
-                      <SlidingSwitch
+                      <SlidingSwitch label={`Show ${item.label} in sidebar`} disabled={disableToggle}
                         checked={item.visible}
                         onChange={() => {
                           if (!disableToggle) {
@@ -1403,7 +1419,7 @@ export function SettingsView() {
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>Smart Mix Builder Card</div>
                 <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>Show the mix builder on the home page</div>
               </div>
-              <SlidingSwitch 
+              <SlidingSwitch label="Smart Mix Builder Card" 
                 checked={showSmartMixWidget} 
                 onChange={toggleSmartMixWidget} 
               />
@@ -1429,7 +1445,7 @@ export function SettingsView() {
                   Show floating alerts for actions, queue changes, and playback errors
                 </div>
               </div>
-              <SlidingSwitch 
+              <SlidingSwitch label="In-App Overlay Toasts" 
                 checked={notificationsEnabled} 
                 onChange={toggleNotificationsEnabled} 
               />
@@ -1455,7 +1471,7 @@ export function SettingsView() {
                 </div>
               </div>
               <div style={{ marginTop: 6 }}>
-                <SlidingSwitch 
+                <SlidingSwitch label="Developer Diagnostics Mode" disabled={!notificationsEnabled} 
                   checked={developerNotifications} 
                   onChange={toggleDeveloperNotifications} 
                 />
@@ -1479,7 +1495,7 @@ export function SettingsView() {
                 </div>
               </div>
               <div style={{ marginTop: 6 }}>
-                <SlidingSwitch 
+                <SlidingSwitch label="Desktop Track Notifications" 
                   checked={osTrackNotificationsEnabled} 
                   onChange={toggleOsTrackNotifications} 
                 />
@@ -1506,7 +1522,7 @@ export function SettingsView() {
                 </div>
               </div>
               <div style={{ marginTop: 6 }}>
-                <SlidingSwitch 
+                <SlidingSwitch label="Only When in Background or Minimized" disabled={!osTrackNotificationsEnabled} 
                   checked={osNotifyBackgroundOnly} 
                   onChange={toggleOsNotifyBackgroundOnly} 
                 />
@@ -1525,7 +1541,7 @@ export function SettingsView() {
       element: (
         <div className="settings-ctrl-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>Dynamic Fluid Waves</span>
-          <SlidingSwitch 
+          <SlidingSwitch label="Dynamic Fluid Waves" 
             checked={liquidBackgroundEnabled} 
             onChange={toggleLiquidBackground} 
           />
@@ -1637,7 +1653,7 @@ export function SettingsView() {
             ].map((d) => {
               const isSelected = theaterModeDesign === d.id;
               return (
-                <div
+                <button type="button" className="settings-choice-button" aria-label={d.name} aria-pressed={isSelected}
                   key={d.id}
                   onClick={() => setTheaterModeDesign(d.id)}
                   style={{
@@ -1692,7 +1708,7 @@ export function SettingsView() {
                       ✓ Active layout
                     </div>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -1805,7 +1821,7 @@ export function SettingsView() {
             ].map((d) => {
               const isSelected = theaterHudStyle === d.id;
               return (
-                <div
+                <button type="button" aria-label={d.name} aria-pressed={isSelected}
                   key={d.id}
                   onClick={() => {
                     setTheaterHudStyle(d.id);
@@ -1888,7 +1904,7 @@ export function SettingsView() {
                       ✓ Active HUD Style
                     </div>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -1911,7 +1927,7 @@ export function SettingsView() {
                 Show animated video artwork when available in Theater Mode & Fullscreen View.
               </div>
             </div>
-            <SlidingSwitch checked={canvasEnabled} onChange={toggleCanvasEnabled} />
+            <SlidingSwitch label="Enable Canvas" checked={canvasEnabled} onChange={toggleCanvasEnabled} />
           </div>
 
           {canvasEnabled && (
@@ -1944,7 +1960,7 @@ export function SettingsView() {
                   ].map(m => {
                     const isSelected = canvasMode === m.id;
                     return (
-                      <div
+                      <button type="button" className="settings-choice-button" aria-label={m.name} aria-pressed={isSelected}
                         key={m.id}
                         onClick={() => {
                           setCanvasMode(m.id);
@@ -1971,7 +1987,7 @@ export function SettingsView() {
                         <p style={{ fontSize: 11, color: 'var(--text-dim)', margin: 0, lineHeight: 1.4 }}>
                           {m.desc}
                         </p>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -1985,7 +2001,7 @@ export function SettingsView() {
                     Query public Tidal & cloud catalog endpoints. If disabled, only local video files (e.g. canvas.mp4 in track folder) are loaded.
                   </div>
                 </div>
-                <SlidingSwitch checked={canvasAllowOnline} onChange={() => setCanvasAllowOnline(!canvasAllowOnline)} />
+                <SlidingSwitch label="Allow Online Canvas Discovery" checked={canvasAllowOnline} onChange={() => setCanvasAllowOnline(!canvasAllowOnline)} />
               </div>
             </>
           )}
@@ -2164,7 +2180,7 @@ export function SettingsView() {
             ].map((d) => {
               const isSelected = aideoPageDesign === d.id;
               return (
-                <div
+                <button type="button" aria-label={d.name} aria-pressed={isSelected}
                   key={d.id}
                   onClick={() => {
                     setAideoPageDesign(d.id);
@@ -2235,7 +2251,7 @@ export function SettingsView() {
                   </div>
 
                   {d.visual}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -2303,7 +2319,7 @@ export function SettingsView() {
             ].map((d) => {
               const isSelected = libraryDesign === d.id;
               return (
-                <div
+                <button type="button" aria-label={d.name} aria-pressed={isSelected}
                   key={d.id}
                   onClick={() => {
                     setLibraryDesign(d.id);
@@ -2372,7 +2388,7 @@ export function SettingsView() {
                       {d.desc}
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -2496,7 +2512,7 @@ export function SettingsView() {
             ].map((d) => {
               const isSelected = playerBarDesign === d.id;
               return (
-                <div
+                <button type="button" aria-label={d.name} aria-pressed={isSelected}
                   key={d.id}
                   onClick={() => {
                     setPlayerBarDesign(d.id);
@@ -2567,7 +2583,7 @@ export function SettingsView() {
                       {d.desc}
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -2583,7 +2599,7 @@ export function SettingsView() {
       element: (
         <div className="settings-ctrl-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>Translucent Glass Playbar</span>
-          <SlidingSwitch 
+          <SlidingSwitch label="Translucent Glass Playbar" 
             checked={playerBarTransparent} 
             onChange={togglePlayerBarTransparent} 
           />
@@ -2625,7 +2641,7 @@ export function SettingsView() {
                   <span style={{ color: 'var(--text-dim)' }}>Readable (120%)</span>
                 </div>
                 <input 
-                  type="range"
+                  type="range" aria-label="Scale Size" aria-valuetext={`${fontScale}%`}
                   min="80" max="120" step="5"
                   value={fontScale}
                   onChange={(e) => setFontScale(parseInt(e.target.value))}
@@ -2718,7 +2734,7 @@ export function SettingsView() {
                 Use taller 140px view instead of compact 64px
               </div>
             </div>
-            <SlidingSwitch 
+            <SlidingSwitch label="Expanded Now Playing Canvas" 
               checked={visualizerExpanded} 
               onChange={() => setVisualizerExpanded(!visualizerExpanded)} 
             />
@@ -2736,7 +2752,7 @@ export function SettingsView() {
         <div className="settings-ctrl-card">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
             {/* Local File Only Mode */}
-            <div
+            <button type="button" className="settings-choice-button" aria-label="Local File Only" aria-pressed={appMode === 'local'}
               onClick={() => {
                 if (appMode !== 'local') {
                   setAppMode('local');
@@ -2778,10 +2794,10 @@ export function SettingsView() {
               <div style={{ fontSize: 11, fontWeight: 600, color: appMode === 'local' ? 'var(--accent)' : 'var(--text-dim)' }}>
                 {appMode === 'local' ? 'Currently Active' : 'Click to Enable Local Only'}
               </div>
-            </div>
+            </button>
 
             {/* Hybrid Explorer Mode */}
-            <div
+            <button type="button" className="settings-choice-button" aria-label="Hybrid Mode" aria-pressed={appMode === 'hybrid'}
               onClick={() => {
                 if (appMode !== 'hybrid') {
                   setAppMode('hybrid');
@@ -2823,7 +2839,7 @@ export function SettingsView() {
               <div style={{ fontSize: 11, fontWeight: 600, color: appMode === 'hybrid' ? 'var(--accent)' : 'var(--text-dim)' }}>
                 {appMode === 'hybrid' ? 'Currently Active' : 'Enable Hybrid Mode'}
               </div>
-            </div>
+            </button>
           </div>
         </div>
       )
@@ -2973,7 +2989,7 @@ export function SettingsView() {
                     <span className="settings-slider-value">{scrobbleThreshold}%</span>
                   </div>
                   <input
-                    type="range"
+                    type="range" aria-label="Scrobble Threshold" aria-valuetext={`${scrobbleThreshold}%`}
                     min="10" max="100" step="5"
                     value={scrobbleThreshold}
                     onChange={(e) => setScrobbleThreshold(parseInt(e.target.value))}
@@ -3099,7 +3115,7 @@ export function SettingsView() {
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>Automatic Scrobbling</div>
                     <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 2 }}>Send playback listens to ListenBrainz servers in real-time.</div>
                   </div>
-                  <SlidingSwitch 
+                  <SlidingSwitch label="Automatic Scrobbling" 
                     checked={listenbrainzEnabled} 
                     onChange={toggleListenbrainzScrobble} 
                   />
@@ -3245,7 +3261,7 @@ export function SettingsView() {
             ].map(profile => {
               const active = dsp.audio_profile === profile.id;
               return (
-                <motion.div
+                <motion.button type="button" className="settings-choice-button" aria-label={profile.name} aria-pressed={active}
                   key={profile.id}
                   onClick={() => setDSP({ audio_profile: profile.id as any })}
                   whileHover={{ scale: 1.02, translateY: -2 }}
@@ -3320,14 +3336,14 @@ export function SettingsView() {
                       {active ? 'Active' : 'Select'}
                     </span>
                   </div>
-                </motion.div>
+                </motion.button>
               );
             })}
           </div>
 
           {/* GAME-STYLE INDIVIDUAL ADVANCED SETTINGS PANEL */}
           <div style={{ marginTop: 20, borderTop: '1px solid var(--glass-border)', paddingTop: 16 }}>
-            <div 
+            <button type="button" className="settings-choice-button settings-choice-full" aria-expanded={advancedOpen} 
               onClick={() => setAdvancedOpen(o => !o)} 
               style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', padding: '6px 4px', userSelect: 'none' }}
             >
@@ -3336,7 +3352,7 @@ export function SettingsView() {
                 <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)' }}>Advanced Audio Engine Controls</span>
               </div>
               <span style={{ fontSize: 10, color: 'var(--text-dim)', fontWeight: 600 }}>{advancedOpen ? 'COLLAPSE CONTROLS ▴' : 'EXPAND CONTROLS ▾'}</span>
-            </div>
+            </button>
 
             <AnimatePresence>
               {advancedOpen && (
@@ -3578,10 +3594,10 @@ export function SettingsView() {
 
                   return (
                     <>
-                      <div className="current-device" onClick={() => setDevOpen(o => !o)} style={{ padding: '12px 16px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--glass-border)', borderRadius: 8, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
+                      <button type="button" aria-label="Audio output device" aria-expanded={devOpen} className="current-device" onClick={() => setDevOpen(o => !o)} style={{ padding: '12px 16px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--glass-border)', borderRadius: 8, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12 }}>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentParsed.formattedLabel}</span>
                         <span style={{ color: 'var(--text-dim)' }}>▾</span>
-                      </div>
+                      </button>
                       <AnimatePresence>
                         {devOpen && (
                           <motion.div
@@ -3592,7 +3608,7 @@ export function SettingsView() {
                               const isSelected = (!currentDevice && d === '[System Default Device]') || currentDevice === d;
                               const parsed = parseWindowsAudioDevice(d, d === '[System Default Device]', defaultDeviceDisplayName);
                               return (
-                                <div key={d} onClick={() => { setAudioDevice(d); setDevOpen(false); }}
+                                <button type="button" className="settings-choice-button settings-choice-full" aria-pressed={isSelected} key={d} onClick={() => { setAudioDevice(d); setDevOpen(false); }}
                                   style={{
                                     padding: '12px 16px', fontSize: 12, cursor: 'pointer', borderBottom: '1px solid var(--glass-border)',
                                     color: isSelected ? 'var(--accent)' : 'var(--text)', background: isSelected ? 'rgba(var(--accent-rgb),0.1)' : '',
@@ -3605,7 +3621,7 @@ export function SettingsView() {
                                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                     {parsed.formattedLabel}
                                   </span>
-                                </div>
+                                </button>
                               );
                             })}
                           </motion.div>
@@ -3622,7 +3638,7 @@ export function SettingsView() {
                 <div className="settings-ctrl-desc">Adjust the headphone crossfeed (<span style={{ color: 'var(--accent)' }}>&lt; 100%</span>) or mid-side spatial stereo widener (<span style={{ color: 'var(--accent)' }}>&gt; 100%</span>).</div>
                 
                 <div style={{ marginTop: 12 }}>
-                  <input type="range" min={0} max={3} step={0.01} value={dsp.width}
+                  <input type="range" aria-label="Stereo Width" aria-valuetext={`${dsp.width.toFixed(2)} times`} min={0} max={3} step={0.01} value={dsp.width}
                     style={{ width: '100%', height: 6, accentColor: 'var(--accent)', cursor: 'pointer' }}
                     onChange={e => setDSP({ width: +e.target.value })} />
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, fontWeight: 600, color: 'var(--text-dim)', marginTop: 8 }}>
@@ -3699,7 +3715,7 @@ export function SettingsView() {
 
               <div>
                 <div className="settings-ctrl-title">TPDF Dithering</div>
-                <div className={`exclusive-toggle ${dsp.dither ? 'active' : ''}`}
+                <button type="button" role="switch" aria-label="TPDF Noise Dither" aria-checked={dsp.dither} className={`exclusive-toggle ${dsp.dither ? 'active' : ''}`}
                   onClick={() => setDSP({ dither: !dsp.dither })}
                   style={{ padding: '12px 16px', borderRadius: 8, border: '1px solid var(--glass-border)', background: dsp.dither ? 'rgba(var(--accent-rgb), 0.08)' : 'rgba(0,0,0,0.2)', cursor: 'pointer', transition: 'all 0.2s' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -3711,12 +3727,12 @@ export function SettingsView() {
                   <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 6, lineHeight: 1.3 }}>
                     Adds TPDF dither when reducing audio bit depth.
                   </div>
-                </div>
+                </button>
               </div>
 
               <div>
                 <div className="settings-ctrl-title">EBU R128 & ReplayGain Normalization</div>
-                <div className={`exclusive-toggle ${dsp.r128_enabled ? 'active' : ''}`}
+                <button type="button" role="switch" aria-label="Loudness Normalization" aria-checked={dsp.r128_enabled} className={`exclusive-toggle ${dsp.r128_enabled ? 'active' : ''}`}
                   onClick={() => setDSP({ r128_enabled: !dsp.r128_enabled, enabled: !dsp.r128_enabled ? true : dsp.enabled })}
                   style={{ padding: '12px 16px', borderRadius: 8, border: '1px solid var(--glass-border)', background: dsp.r128_enabled ? 'rgba(59, 130, 246, 0.12)' : 'rgba(0,0,0,0.2)', borderColor: dsp.r128_enabled ? '#3b82f6' : '', cursor: 'pointer', transition: 'all 0.2s' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -3728,7 +3744,7 @@ export function SettingsView() {
                   <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 6, lineHeight: 1.3 }}>
                     Normalizes playback loudness across quiet and loud tracks to standard -14 LUFS / ReplayGain targets.
                   </div>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -3803,7 +3819,7 @@ export function SettingsView() {
             </div>
 
             <input
-              type="range"
+              type="range" aria-label="Transition Duration" aria-valuetext={`${dsp.crossfade_transition_duration.toFixed(1)} seconds`}
               min={0}
               max={10}
               step={0.5}
@@ -3870,7 +3886,7 @@ export function SettingsView() {
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>Prevent System Sleep</div>
                   <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>Keep Windows awake during active music playback</div>
                 </div>
-                <SlidingSwitch 
+                <SlidingSwitch label="Prevent System Sleep" 
                   checked={keepAwake} 
                   onChange={toggleKeepAwake} 
                 />
@@ -3883,7 +3899,7 @@ export function SettingsView() {
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>Discord Rich Presence</div>
                   <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>Display current song title, artist, and art on Discord</div>
                 </div>
-                <SlidingSwitch 
+                <SlidingSwitch label="Discord Rich Presence" 
                   checked={discordEnabled} 
                   onChange={toggleDiscord} 
                 />
@@ -3949,7 +3965,7 @@ export function SettingsView() {
                     Download upcoming queue tracks in advance
                   </div>
                 </div>
-                <SlidingSwitch 
+                <SlidingSwitch label="Gapless Pre-Buffering" 
                   checked={dsp.lookahead_prebuffer_enabled} 
                   onChange={() => { setDSP({ lookahead_prebuffer_enabled: !dsp.lookahead_prebuffer_enabled }); }} 
                 />
@@ -4107,7 +4123,7 @@ export function SettingsView() {
                 Include local files in radio started from online music, and after cloud playlists end
               </div>
             </div>
-            <SlidingSwitch 
+            <SlidingSwitch label="Mix local tracks into online radio" 
               checked={autoplayLocal} 
               onChange={() => {
                 const newVal = !autoplayLocal;
@@ -4153,7 +4169,7 @@ export function SettingsView() {
             ].map(engine => {
               const active = (recommendationEngine || 'our') === engine.id;
               return (
-                <motion.div
+                <motion.button type="button" className="settings-choice-button" aria-label={engine.label} aria-pressed={active}
                   key={engine.id}
                   onClick={() => {
                     setRecommendationEngine(engine.id as any);
@@ -4202,7 +4218,7 @@ export function SettingsView() {
                   <span style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 4, lineHeight: 1.3, display: 'block', opacity: active ? 0.9 : 0.6 }}>
                     {engine.desc}
                   </span>
-                </motion.div>
+                </motion.button>
               );
             })}
           </div>
@@ -4240,7 +4256,7 @@ export function SettingsView() {
             ].map(level => {
               const active = autoplayDiscoveryLevel === level.id;
               return (
-                <motion.div
+                <motion.button type="button" className="settings-choice-button" aria-label={level.label} aria-pressed={active}
                   key={level.id}
                   onClick={() => {
                     setAutoplayDiscoveryLevel(level.id as any);
@@ -4272,7 +4288,7 @@ export function SettingsView() {
                   <span style={{ fontSize: 9, color: 'var(--text-dim)', marginTop: 4, lineHeight: 1.3, display: 'block', opacity: active ? 0.9 : 0.6 }}>
                     {level.desc}
                   </span>
-                </motion.div>
+                </motion.button>
               );
             })}
           </div>
@@ -4301,7 +4317,7 @@ export function SettingsView() {
                 Disables liquid visualizers, backdrop blur filters, and background FFT analysis to conserve CPU/GPU
               </div>
             </div>
-            <SlidingSwitch 
+            <SlidingSwitch label="Reduce resource usage" 
               checked={lowSpecMode} 
               onChange={toggleLowSpecMode} 
             />
@@ -4366,7 +4382,7 @@ export function SettingsView() {
                 Keep music playing in the background when clicking the window close button
               </div>
             </div>
-            <SlidingSwitch 
+            <SlidingSwitch label="Minimize to System Tray on Close" 
               checked={closeToTray} 
               onChange={async () => {
                 const newVal = !closeToTray;
@@ -4408,7 +4424,7 @@ export function SettingsView() {
                   <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--accent)' }}>{cacheSizeLimit.toFixed(1)} GB limit</span>
                 </div>
                 <input 
-                  type="range" 
+                  type="range" aria-label="Local Stream Cache Limit" aria-valuetext={`${cacheSizeLimit.toFixed(1)} GB`} 
                   min={2} 
                   max={10} 
                   step={0.5} 
@@ -5086,7 +5102,7 @@ function AccountAuthPanel() {
         {/* Backup Confirmation Modal */}
         <AnimatePresence>
           {showBackupConfirm && (
-            <div 
+            <SettingsDialog label="Confirm Backup to Cloud" onClose={() => setShowBackupConfirm(false)}
               style={{
                 position: 'fixed',
                 inset: 0,
@@ -5142,14 +5158,14 @@ function AccountAuthPanel() {
                   </button>
                 </div>
               </motion.div>
-            </div>
+            </SettingsDialog>
           )}
         </AnimatePresence>
 
         {/* Restore Selective Import Modal */}
         <AnimatePresence>
           {showRestoreSetup && (
-            <div 
+            <SettingsDialog label="Restore Cloud Backup" onClose={() => setShowRestoreSetup(false)}
               style={{
                 position: 'fixed',
                 inset: 0,
@@ -5193,7 +5209,7 @@ function AccountAuthPanel() {
                       <div style={{ fontSize: 13, fontWeight: 600, color: 'white' }}>Liked Songs & Streams</div>
                       <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Import loved track selections</div>
                     </div>
-                    <SlidingSwitch 
+                    <SlidingSwitch label="Liked Songs & Streams" 
                       checked={restoreLikedTracks} 
                       onChange={() => setRestoreLikedTracks(!restoreLikedTracks)} 
                     />
@@ -5205,7 +5221,7 @@ function AccountAuthPanel() {
                       <div style={{ fontSize: 13, fontWeight: 600, color: 'white' }}>Playlists & Tracks</div>
                       <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Import custom playlist structures</div>
                     </div>
-                    <SlidingSwitch 
+                    <SlidingSwitch label="Playlists & Tracks" 
                       checked={restorePlaylists} 
                       onChange={() => setRestorePlaylists(!restorePlaylists)} 
                     />
@@ -5217,7 +5233,7 @@ function AccountAuthPanel() {
                       <div style={{ fontSize: 13, fontWeight: 600, color: 'white' }}>Player Configurations</div>
                       <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Import settings & scrobbler tokens</div>
                     </div>
-                    <SlidingSwitch 
+                    <SlidingSwitch label="Player Configurations" 
                       checked={restoreSettings} 
                       onChange={() => setRestoreSettings(!restoreSettings)} 
                     />
@@ -5229,7 +5245,7 @@ function AccountAuthPanel() {
                       <div style={{ fontSize: 13, fontWeight: 600, color: 'white' }}>Scrobble Statistics</div>
                       <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Import track playback counts</div>
                     </div>
-                    <SlidingSwitch 
+                    <SlidingSwitch label="Scrobble Statistics" 
                       checked={restorePlayCounts} 
                       onChange={() => setRestorePlayCounts(!restorePlayCounts)} 
                     />
@@ -5263,7 +5279,7 @@ function AccountAuthPanel() {
                   </button>
                 </div>
               </motion.div>
-            </div>
+            </SettingsDialog>
           )}
         </AnimatePresence>
       </div>
@@ -5402,12 +5418,12 @@ function AccountAuthPanel() {
           >
             {authLoading ? 'Please wait...' : isRegister ? 'Register Account' : 'Log In Account'}
           </button>
-          <span 
+          <button type="button" className="settings-text-button" 
             onClick={() => setIsRegister(!isRegister)}
             style={{ fontSize: 11, color: 'var(--accent)', cursor: 'pointer', fontWeight: 600 }}
           >
             {isRegister ? 'Already have an account? Log In' : 'Need an account? Register'}
-          </span>
+          </button>
         </div>
       </form>
     </div>

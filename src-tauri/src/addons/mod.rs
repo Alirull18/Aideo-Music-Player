@@ -15,10 +15,17 @@ pub const LYRICS: &str = "org.aideo.lyrics";
 pub const TRANSLATION: &str = "org.aideo.translation";
 const QOBUZ: &str = "org.aideo.qobuz";
 
-/// Addons the host can sign in through an embedded browser window. Matched on the exact id so a
-/// look-alike addon can never receive a token captured from the provider's site.
-pub(crate) fn supports_browser_login(addon_id: &str) -> bool {
+/// Browser-captured provider tokens may only go to the host-owned Qobuz sidecar.
+pub(crate) fn supports_browser_login(addon_id: &str, base: &url::Url) -> bool {
     addon_id == QOBUZ
+        && base.scheme() == "http"
+        && matches!(base.host_str(), Some("127.0.0.1") | Some("localhost"))
+        && eclipse::featured().iter().any(|entry| entry.id == QOBUZ && base.port() == Some(entry.port))
+        && base.path() == "/"
+        && base.query().is_none()
+        && base.fragment().is_none()
+        && base.username().is_empty()
+        && base.password().is_none()
 }
 
 fn disabled() -> &'static RwLock<HashSet<String>> {
@@ -79,9 +86,9 @@ fn builtins() -> Vec<AddonInfo> {
     }).collect()
 }
 
-fn info(m: eclipse::Manifest, origin: String) -> AddonInfo {
+fn info(m: eclipse::Manifest, origin: String, base: Option<&url::Url>) -> AddonInfo {
     let enabled = is_enabled(&m.id);
-    let browser_login = supports_browser_login(&m.id);
+    let browser_login = base.is_some_and(|base| supports_browser_login(&m.id, base));
     let auth = m.auth.map(|mut auth| {
         auth.browser_login = browser_login;
         auth
@@ -133,7 +140,8 @@ pub async fn addon_list(state: State<'_, AppState>) -> Result<Vec<AddonInfo>, St
             let _ = eclipse::ensure_local_cloud_server(&u);
         }
         if let Ok(manifest) = serde_json::from_str::<eclipse::Manifest>(&json) {
-            entries.push(info(manifest, origin));
+            let base = load_base(&manifest.id).ok();
+            entries.push(info(manifest, origin, base.as_ref()));
         }
     }
     Ok(entries)
@@ -168,7 +176,7 @@ pub async fn addon_install(state: State<'_, AppState>, manifest_url: String) -> 
             rusqlite::params![manifest.id, manifest.name, json, origin, now],
         )
         .map_err(|e| e.to_string())?;
-    Ok(info(manifest, origin))
+    Ok(info(manifest, origin, Some(&base)))
 }
 
 #[tauri::command]
@@ -319,7 +327,9 @@ pub async fn addon_auth_logout(state: State<'_, AppState>, addon_id: String) -> 
 
 pub(crate) fn extract_qobuz_token_from_callback_url(url_str: &str) -> Option<String> {
     let parsed = url::Url::parse(url_str).ok()?;
-    if !parsed.path().contains("aideo-auth-callback") {
+    if parsed.scheme() != "https" || parsed.host_str() != Some("play.qobuz.com")
+        || parsed.port_or_known_default() != Some(443) || parsed.path() != "/aideo-auth-callback"
+        || !parsed.username().is_empty() || parsed.password().is_some() {
         return None;
     }
     parsed
@@ -337,10 +347,10 @@ pub async fn addon_open_browser_login(
 ) -> Result<serde_json::Value, String> {
     use tauri::{Emitter, Manager};
 
-    if !supports_browser_login(&addon_id) {
-        return Err("Browser login is not available for this addon".into());
-    }
     let base = require_installed_base(&state, &addon_id)?;
+    if !supports_browser_login(&addon_id, &base) {
+        return Err("Browser login is not available for this addon origin".into());
+    }
     eclipse::ensure_local_cloud_server(&base)?;
 
     let label = "addon-qobuz-login";
@@ -513,10 +523,14 @@ mod tests {
     }
 
     #[test]
-    fn browser_login_is_limited_to_the_exact_qobuz_addon() {
-        assert!(supports_browser_login("org.aideo.qobuz"));
+    fn browser_login_requires_the_owned_qobuz_sidecar() {
+        let local = url::Url::parse("http://127.0.0.1:7014").unwrap();
+        assert!(supports_browser_login(QOBUZ, &local));
+        for raw in ["https://evil.example", "http://127.0.0.1:7100", "http://127.0.0.1:7014/token", "http://127.0.0.1:7014?token=x"] {
+            assert!(!supports_browser_login(QOBUZ, &url::Url::parse(raw).unwrap()), "{raw}");
+        }
         for id in ["org.evil.qobuz", "com.example.qobuz-clone", "org.aideo.tidal", "org.aideo.qobuz.fake", ""] {
-            assert!(!supports_browser_login(id), "{id} must not get browser login");
+            assert!(!supports_browser_login(id, &local), "{id} must not get browser login");
         }
     }
 
@@ -529,8 +543,15 @@ mod tests {
                 auth_type: "credentials".into(), label: None, help_text: None, fields: vec![], browser_login: true,
             }),
         };
-        assert!(info(manifest("org.aideo.qobuz"), "http://127.0.0.1:7014".into()).auth.unwrap().browser_login);
-        assert!(!info(manifest("org.evil.qobuz"), "http://127.0.0.1:7014".into()).auth.unwrap().browser_login);
+        let local = url::Url::parse("http://127.0.0.1:7014").unwrap();
+        assert!(info(manifest(QOBUZ), origin_of(&local), Some(&local)).auth.unwrap().browser_login);
+        assert!(!info(manifest("org.evil.qobuz"), origin_of(&local), Some(&local)).auth.unwrap().browser_login);
+        for raw in ["https://evil.example", "http://127.0.0.1:7014/token?secret=x"] {
+            let base = url::Url::parse(raw).unwrap();
+            let metadata = info(manifest(QOBUZ), origin_of(&base), Some(&base));
+            assert!(!metadata.auth.unwrap().browser_login);
+            assert!(!metadata.origin.contains("secret"));
+        }
     }
 
     #[test]
@@ -547,5 +568,10 @@ mod tests {
             extract_qobuz_token_from_callback_url("https://play.qobuz.com/aideo-auth-callback?token="),
             None
         );
+        assert_eq!(extract_qobuz_token_from_callback_url("https://evil.example/aideo-auth-callback?token=attacker"), None);
+        assert_eq!(extract_qobuz_token_from_callback_url("https://play.qobuz.com/not-aideo-auth-callback?token=attacker"), None);
+        for raw in ["http://play.qobuz.com/aideo-auth-callback?token=x", "https://play.qobuz.com:444/aideo-auth-callback?token=x", "https://user@play.qobuz.com/aideo-auth-callback?token=x"] {
+            assert_eq!(extract_qobuz_token_from_callback_url(raw), None);
+        }
     }
 }

@@ -120,9 +120,7 @@ export function groupTracksByDisc<T extends Partial<Track> | any>(tracks: T[]): 
     map.get(disc)!.push(t);
   }
 
-  return Array.from(map.entries())
-    .sort(([dA], [dB]) => dA - dB)
-    .map(([disc, discTracks]) => ({ disc, tracks: discTracks }));
+  return Array.from(map, ([disc, discTracks]) => ({ disc, tracks: discTracks }));
 }
 
 

@@ -1,6 +1,21 @@
 #[cfg(test)]
 mod playback_lifecycle_tests {
     #[test]
+    fn muted_playback_consumes_frames_but_pause_preserves_them() {
+        let ring = ringbuf::RingBuffer::<f32>::new(16);
+        let (mut producer, mut consumer) = ring.split();
+        producer.push_slice(&[0.5; 10]);
+        let frames = crate::player::muted_transport_samples(false, consumer.len(), 7, 2);
+        consumer.discard(frames);
+        assert_eq!(consumer.len(), 4);
+        let frames = crate::player::muted_transport_samples(true, consumer.len(), 8, 2);
+        consumer.discard(frames);
+        assert_eq!(consumer.len(), 4);
+        let frames = crate::player::muted_transport_samples(false, consumer.len(), 8, 2);
+        consumer.discard(frames);
+        assert!(consumer.is_empty());
+    }
+    #[test]
     fn missing_output_devices_wait_for_the_preferred_device_to_reconnect() {
         use crate::player::{find_best_matching_device_name, should_restore_preferred_device, should_switch_default_device};
         let unavailable = Vec::new();

@@ -121,8 +121,8 @@ ORIGINAL_REQUEST.md
 TEST_INFRA.md
 TEST_READY.md
 PROJECT.md
-docs/AI_CONTEXT.md
-docs/ARCHITECTURE.md
+docs/development/AI_CONTEXT.md
+docs/development/ARCHITECTURE.md
 ponytail/
 audits/
 AUDIT_REPORT.md

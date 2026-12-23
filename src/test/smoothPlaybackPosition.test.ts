@@ -32,8 +32,7 @@ describe('Smooth playback position and snap-back prevention in pollStatus', () =
     m.mockResolvedValue(null);
   });
 
-  it('prevents micro snap-back when backend position is slightly behind due to ringbuffer delay', async () => {
-    // Backend reports 113.2s (1:53) due to 800ms hardware ringbuffer delay, while frontend smoothly reached 114.0s (1:54)
+  it('reconciles an ahead-of-backend display to the native audio clock', async () => {
     vi.mocked(invoke).mockImplementation(async (cmd: string) => {
       if (cmd === 'get_playback_status') {
         return {
@@ -49,12 +48,10 @@ describe('Smooth playback position and snap-back prevention in pollStatus', () =
     await useStore.getState().pollStatus();
 
     const s = useStore.getState();
-    // Position should stay at 114.0s without snapping back to 113.2s
-    expect(s.playback.position_secs).toBe(114.0);
+    expect(s.playback.position_secs).toBe(113.2);
   });
 
-  it('prevents snap-back when backend lag reaches 2.0s during continuous playback without seek', async () => {
-    // Backend reports 112.0s (2.0s behind frontend due to ringbuffer depth + audio clock drift)
+  it('reconciles accumulated display drift instead of retaining unplayed time', async () => {
     vi.mocked(invoke).mockImplementation(async (cmd: string) => {
       if (cmd === 'get_playback_status') {
         return {
@@ -70,8 +67,7 @@ describe('Smooth playback position and snap-back prevention in pollStatus', () =
     await useStore.getState().pollStatus();
 
     const s = useStore.getState();
-    // Must remain monotonic — never snap backward during normal playback
-    expect(s.playback.position_secs).toBe(114.0);
+    expect(s.playback.position_secs).toBe(112.0);
   });
 
   it('immediately accepts backward seek when user explicitly seeks', async () => {
